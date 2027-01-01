@@ -1,4 +1,5 @@
 const VALID_CATEGORIES = ["Food", "Transport", "Bills", "Shopping", "Health", "Fun", "Other"];
+const VALID_CURRENCIES = ["NGN", "USD", "GBP"];
 
 function getEnv(name) {
   try {
@@ -16,8 +17,9 @@ function isValidDateStr(s) {
   return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }
 
-function sanitizeItems(rawItems, fallbackDate) {
+function sanitizeItems(rawItems, fallbackDate, fallbackCurrency = "NGN") {
   if (!Array.isArray(rawItems)) return [];
+  const safeFallbackCurrency = VALID_CURRENCIES.includes(fallbackCurrency) ? fallbackCurrency : "NGN";
   return rawItems
     .slice(0, 20)
     .map((it) => {
@@ -25,7 +27,8 @@ function sanitizeItems(rawItems, fallbackDate) {
       const item = String(it?.item ?? "Expense").trim().slice(0, 120) || "Expense";
       const date = isValidDateStr(it?.date) ? it.date : fallbackDate;
       const category = VALID_CATEGORIES.includes(it?.category) ? it.category : "Other";
-      return { date, item, amount, category };
+      const currency = VALID_CURRENCIES.includes(it?.currency) ? it.currency : safeFallbackCurrency;
+      return { date, item, amount, category, currency };
     })
     .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
 }
@@ -49,7 +52,7 @@ export default async (req) => {
   }
 
   const text = String(body.text || "").trim();
-  const currency = body.currency || "NGN";
+  const currency = VALID_CURRENCIES.includes(body.currency) ? body.currency : "NGN";
   const today = isValidDateStr(body.today) ? body.today : new Date().toISOString().split("T")[0];
   const apiKey = String(body.apiKey || getEnv("GEMINI_API_KEY") || "").trim();
 
@@ -82,7 +85,8 @@ Today's date is ${today}. Default currency: ${currency}.
 Expand shorthand amounts like "15k" to 15000, "2.5k" to 2500.
 Resolve relative dates like "yesterday" against ${today}.
 Pick the best category from: ${VALID_CATEGORIES.join(", ")}.
-Return ONLY a JSON array of objects with exact keys: date (YYYY-MM-DD), item (short string), amount (number), category (string).`;
+Include currency (one of: ${VALID_CURRENCIES.join(", ")}); use ${currency} if the note does not state a currency.
+Return ONLY a JSON array of objects with exact keys: date (YYYY-MM-DD), item (short string), amount (number), category (string), currency (string).`;
 
   try {
     const res = await fetch(url, {
@@ -106,7 +110,7 @@ Return ONLY a JSON array of objects with exact keys: date (YYYY-MM-DD), item (sh
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
     const cleaned = String(rawText).replace(/```(?:json)?/gi, "").trim();
     const parsed = JSON.parse(cleaned);
-    const items = sanitizeItems(Array.isArray(parsed) ? parsed : [parsed], today);
+    const items = sanitizeItems(Array.isArray(parsed) ? parsed : [parsed], today, currency);
 
     return new Response(JSON.stringify({ items }), {
       status: 200,
