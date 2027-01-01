@@ -433,7 +433,46 @@
             <button id="settings-signout" type="button" class="w-full flex items-center justify-center px-4 py-3.5 text-sm font-medium text-rose-600 hover:bg-rose-50 transition">Sign Out</button>
           </div>
         </section>
+        <section>
+          <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Danger zone</h4>
+          <div class="rounded-2xl border border-rose-200 bg-white divide-y divide-slate-100 overflow-hidden">
+            <button id="delete-data-btn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-rose-50 transition disabled:opacity-40">
+              <span>
+                <span class="block text-sm font-medium text-rose-600">Delete my cloud data</span>
+                <span class="block text-[11px] text-slate-500 mt-0.5">Expenses, budget, profile and receipt files. Your login stays.</span>
+              </span>
+              <span class="text-slate-300 text-lg leading-none shrink-0">&rsaquo;</span>
+            </button>
+            <button id="delete-account-btn" type="button" class="w-full px-4 py-3.5 flex items-center justify-between gap-4 text-left hover:bg-rose-50 transition disabled:opacity-40">
+              <span>
+                <span class="block text-sm font-medium text-rose-600">Delete account permanently</span>
+                <span class="block text-[11px] text-slate-500 mt-0.5">Your login and all cloud data are removed. This cannot be undone.</span>
+              </span>
+              <span class="text-slate-300 text-lg leading-none shrink-0">&rsaquo;</span>
+            </button>
+          </div>
+        </section>
         <p class="text-center text-[11px] text-slate-400">SpendNote</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="delete-confirm-modal" class="hidden fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <h3 id="delete-confirm-title" class="font-bold text-base">Delete</h3>
+      <p id="delete-confirm-desc" class="text-xs text-slate-500 leading-relaxed"></p>
+      <div>
+        <label for="delete-password-input" class="block text-xs text-slate-600 font-medium mb-1">Current password</label>
+        <input id="delete-password-input" type="password" autocomplete="current-password" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+      </div>
+      <div>
+        <label for="delete-confirm-input" class="block text-xs text-slate-600 font-medium mb-1">Type DELETE to confirm</label>
+        <input id="delete-confirm-input" type="text" placeholder="DELETE" autocomplete="off" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-rose-500" />
+      </div>
+      <p id="delete-error" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+      <div class="flex gap-2">
+        <button id="delete-cancel-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium">Cancel</button>
+        <button id="delete-confirm-btn" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-40 text-white text-xs font-semibold transition">Delete</button>
       </div>
     </div>
   </div>
@@ -696,10 +735,28 @@
       let displayName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "").trim() || email.split("@")[0] || "there";
       currentUser = { email, name: displayName, id: user.id, mode: "cloud" };
       try {
-        const { data: profile } = await supabaseClient.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
-        if (profile?.display_name) displayName = profile.display_name;
+        const metaName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "").trim();
+        let pendingName = "";
+        let pendingAt = 0;
+        try {
+          const pending = JSON.parse(safeStorage.get(`sn_pending_profile_name_${user.id}`) || "null");
+          if (pending?.name) { pendingName = String(pending.name).trim().slice(0, 80); pendingAt = Number(pending.at || 0) || 0; }
+        } catch {}
+        const { data: profile } = await supabaseClient.from("profiles").select("display_name, updated_at").eq("id", user.id).maybeSingle();
+        const candidates = [];
+        if (metaName) candidates.push({ name: metaName, at: Date.parse(user.updated_at || "") || 0 });
+        if (profile?.display_name) candidates.push({ name: String(profile.display_name).trim(), at: Date.parse(profile.updated_at || "") || 0 });
+        if (pendingName) candidates.push({ name: pendingName, at: pendingAt });
+        candidates.sort((a, b) => b.at - a.at);
+        if (candidates.length) displayName = candidates[0].name;
         currentUser.name = displayName;
-        await supabaseClient.from("profiles").upsert({ id: user.id, email, display_name: displayName });
+        const { error: upsertError } = await supabaseClient.from("profiles").upsert({ id: user.id, email, display_name: displayName });
+        if (!upsertError) {
+          safeStorage.remove(`sn_pending_profile_name_${user.id}`);
+          if (metaName && metaName !== displayName) {
+            try { await supabaseClient.auth.updateUser({ data: { display_name: displayName } }); } catch {}
+          }
+        }
       } catch {}
       safeStorage.set("sn_session", JSON.stringify(currentUser));
       const users = getUsers(); users[email] = { name: displayName }; saveUsers(users);
@@ -943,6 +1000,124 @@
       appScreen.classList.add("hidden");
       authScreen.classList.remove("hidden");
     }
+    let deleteMode = "data";
+    function syncDangerZoneControls() {
+      const cloud = isCloud();
+      const dataBtn = document.getElementById("delete-data-btn");
+      const accountBtn = document.getElementById("delete-account-btn");
+      if (dataBtn) dataBtn.disabled = !cloud;
+      if (accountBtn) accountBtn.disabled = !cloud;
+    }
+    function setDeleteError(msg) {
+      const el = document.getElementById("delete-error");
+      if (!el) return;
+      if (msg) { el.textContent = msg; el.classList.remove("hidden"); }
+      else { el.textContent = ""; el.classList.add("hidden"); }
+    }
+    function updateDeleteConfirmState() {
+      const pwd = document.getElementById("delete-password-input")?.value || "";
+      const confirm = document.getElementById("delete-confirm-input")?.value || "";
+      const btn = document.getElementById("delete-confirm-btn");
+      if (btn) btn.disabled = !(pwd.length > 0 && confirm.trim() === "DELETE");
+    }
+    function openDeleteConfirm(mode) {
+      deleteMode = mode === "account" ? "account" : "data";
+      const titleEl = document.getElementById("delete-confirm-title");
+      const descEl = document.getElementById("delete-confirm-desc");
+      if (titleEl) titleEl.textContent = deleteMode === "account" ? "Delete account permanently?" : "Delete my cloud data?";
+      if (descEl) descEl.textContent = deleteMode === "account"
+        ? "This permanently deletes your login and all of your cloud data, including expenses, budget, profile and receipt photos. You will not be able to sign in with this account again. This cannot be undone."
+        : "This removes your cloud expenses, budget, profile and receipt photos, and clears this device's cached copy. Your login stays, so you can sign in again with an empty account.";
+      const pwd = document.getElementById("delete-password-input");
+      const confirm = document.getElementById("delete-confirm-input");
+      if (pwd) pwd.value = "";
+      if (confirm) confirm.value = "";
+      setDeleteError("");
+      updateDeleteConfirmState();
+      const modal = document.getElementById("delete-confirm-modal");
+      if (modal) { modal.classList.remove("hidden"); modal.classList.add("flex"); }
+      setTimeout(() => { try { pwd?.focus?.(); } catch {} }, 0);
+    }
+    function closeDeleteConfirm() {
+      const modal = document.getElementById("delete-confirm-modal");
+      if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+    }
+    async function deleteOwnReceiptFiles() {
+      if (!supabaseClient?.storage || !cloudUserId) return;
+      const { data: list, error } = await supabaseClient.storage.from("receipts").list(cloudUserId, { limit: 1000 });
+      if (error) throw error;
+      const paths = (list || []).filter((f) => f?.name && f?.id !== null && f?.id !== undefined).map((f) => `${cloudUserId}/${f.name}`);
+      if (paths.length) {
+        const { error: removeError } = await supabaseClient.storage.from("receipts").remove(paths);
+        if (removeError) throw removeError;
+      }
+    }
+    async function deleteCloudDataRows() {
+      await deleteOwnReceiptFiles();
+      const expDel = await supabaseClient.from("expenses").delete().eq("user_id", cloudUserId);
+      if (expDel.error) throw expDel.error;
+      const budDel = await supabaseClient.from("budgets").delete().eq("user_id", cloudUserId);
+      if (budDel.error) throw budDel.error;
+      const profDel = await supabaseClient.from("profiles").delete().eq("id", cloudUserId);
+      if (profDel.error) throw profDel.error;
+    }
+    function clearLocalCloudCache() {
+      saveExpenses([]);
+      savePendingExpenses([]);
+      savePendingDeletes([]);
+      savePendingBudget(null);
+      safeStorage.remove(userKey("budget"));
+    }
+    document.getElementById("delete-data-btn").onclick = () => {
+      if (!isCloud()) { showToast("Guest mode is already only on this device \u2014 create a cloud account to use cloud deletion."); return; }
+      openDeleteConfirm("data");
+    };
+    document.getElementById("delete-account-btn").onclick = () => {
+      if (!isCloud()) { showToast("Guest mode has no cloud account to delete \u2014 create one first if you want an account."); return; }
+      openDeleteConfirm("account");
+    };
+    document.getElementById("delete-cancel-btn").onclick = () => closeDeleteConfirm();
+    document.getElementById("delete-password-input").addEventListener("input", updateDeleteConfirmState);
+    document.getElementById("delete-confirm-input").addEventListener("input", updateDeleteConfirmState);
+    document.getElementById("delete-confirm-btn").onclick = async () => {
+      const btn = document.getElementById("delete-confirm-btn");
+      const pwdEl = document.getElementById("delete-password-input");
+      const password = pwdEl?.value || "";
+      if (btn) { btn.disabled = true; btn.textContent = "Working\u2026"; }
+      setDeleteError("");
+      try {
+        if (!isCloud()) throw new Error("You are not signed in to a cloud account.");
+        const { error: reauthError } = await supabaseClient.auth.signInWithPassword({ email: currentUser.email, password });
+        if (reauthError) throw new Error("Your current password is incorrect.");
+        if (deleteMode === "account") {
+          const token = await getAccessToken();
+          const res = await fetch("/.netlify/functions/delete-account", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+            body: JSON.stringify({}),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error || "Account deletion failed. Please try again.");
+        } else {
+          await deleteCloudDataRows();
+        }
+        clearLocalCloudCache();
+        const finishedMode = deleteMode;
+        if (finishedMode === "account") { try { await supabaseClient.auth.signOut({ scope: "local" }); } catch {} }
+        closeDeleteConfirm();
+        const settingsModal = document.getElementById("settings-modal");
+        if (settingsModal) settingsModal.classList.add("hidden");
+        await doSignOut();
+        showToast(finishedMode === "account" ? "Your account and cloud data have been deleted." : "Your cloud data has been deleted. You are signed out.");
+      } catch (err) {
+        const msg = String(err?.message || err || "");
+        if (/not configured/i.test(msg)) setDeleteError("Account deletion isn't switched on yet \u2014 the server admin key hasn't been added. Your account and data are untouched.");
+        else if (/fetch|network/i.test(msg)) setDeleteError("Network problem \u2014 nothing was deleted. Check your connection and try again.");
+        else setDeleteError(friendlyAuthError(err));
+      } finally {
+        if (btn) { btn.textContent = "Delete"; updateDeleteConfirmState(); }
+      }
+    };
     document.getElementById("settings-signout").onclick = () => { void doSignOut(); };
 
     const viewLog = document.getElementById("view-log");
@@ -1639,6 +1814,7 @@ document.getElementById("manual-form").onsubmit = (e) => {
       const greetingNameEl = document.getElementById("greeting-name");
       if (greetingNameEl) greetingNameEl.textContent = `${greetingForHour()}, ${String(name || "there").trim().split(/\s+/)[0] || "there"}`;
       syncSecurityControls();
+      syncDangerZoneControls();
     }
 
     function openProfileSheet() {
@@ -2099,12 +2275,16 @@ function editExpenseById(id) {
         users[currentUser.email] = { ...(users[currentUser.email] || {}), name: newName };
         saveUsers(users);
         if (isCloud()) {
-          try {
-            const { error } = await supabaseClient.from("profiles").upsert({ id: cloudUserId, email: currentUser.email, display_name: newName });
-            if (error) throw error;
-            const { error: metaError } = await supabaseClient.auth.updateUser({ data: { display_name: newName } });
-            if (metaError) throw metaError;
-          } catch { cloudNote = " \u2014 will sync to cloud next sign-in"; }
+          let profileOk = false;
+          let metaOk = false;
+          try { const { error } = await supabaseClient.from("profiles").upsert({ id: cloudUserId, email: currentUser.email, display_name: newName }); profileOk = !error; } catch {}
+          try { const { error: metaError } = await supabaseClient.auth.updateUser({ data: { display_name: newName } }); metaOk = !metaError; } catch {}
+          if (profileOk && metaOk) {
+            safeStorage.remove(`sn_pending_profile_name_${cloudUserId}`);
+          } else {
+            safeStorage.set(`sn_pending_profile_name_${cloudUserId}`, JSON.stringify({ name: newName, at: Date.now() }));
+            cloudNote = (profileOk || metaOk) ? " \u2014 will finish syncing next sign-in" : " \u2014 will sync to cloud next sign-in";
+          }
         }
         syncProfile();
         showToast(`Profile saved${cloudNote}`);
