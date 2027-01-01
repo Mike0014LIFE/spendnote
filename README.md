@@ -16,7 +16,7 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
 - Dashboard with monthly totals, category doughnut (with centre total)/bar charts, category icon cards, expense search, and an optional monthly budget with progress
 - Calendar view with per-day totals — tap a day to see or add its expenses
 - Month picker to review any month's spending
-- Bottom navigation (Log / Calendar / Dashboard / Settings) and a "+" quick-add menu: type, voice input (browser speech recognition), or a structured manual-add form
+- Floating bottom navigation (Home / Calendar / + / Analytics / Profile); the centre "+" opens a quick-add menu — the natural-language composer (with voice input) opens as a bottom sheet, or use the structured manual-add form. Home stays clutter-free with no permanent composer
 - Time-aware greeting and a "today so far" summary on the Log screen
 - Sample expenses on first run so new users can see how it works
 - Installable PWA (manifest, icons, offline app shell via service worker)
