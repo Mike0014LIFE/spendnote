@@ -117,12 +117,15 @@
         <div class="flex flex-wrap items-start gap-2">
           <input id="month-select" type="month" aria-label="Month" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none [color-scheme:dark]" />
           <div>
-            <select id="currency-select" aria-label="Display currency" title="Display symbol only — amounts are not converted yet" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none">
-              <option value="NGN">₦ NGN</option>
-              <option value="USD">$ USD</option>
-              <option value="GBP">£ GBP</option>
-            </select>
-            <p class="text-[10px] text-slate-500 mt-1">Display symbol only</p>
+            <div class="flex items-center gap-1.5">
+              <select id="currency-select" aria-label="Display currency" title="Amounts are converted live to this display currency" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none">
+                <option value="NGN">₦ NGN</option>
+                <option value="USD">$ USD</option>
+                <option value="GBP">£ GBP</option>
+              </select>
+              <button id="refresh-rates-btn" type="button" title="Refresh live exchange rates" aria-label="Refresh live exchange rates" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm leading-none transition">↻</button>
+            </div>
+            <p id="rate-status" class="text-[10px] text-slate-500 mt-1 max-w-[190px]">Live rates not loaded yet</p>
           </div>
           <button id="export-csv-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20 text-xs font-medium transition">Export CSV</button>
           <button id="clear-all-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition">Clear All</button>
@@ -187,7 +190,11 @@
     const SYMBOLS = { NGN: "₦", USD: "$", GBP: "£" };
     const CAT_COLORS = { Food: "#10b981", Transport: "#38bdf8", Bills: "#f59e0b", Shopping: "#a855f7", Health: "#f43f5e", Fun: "#ec4899", Other: "#64748b" };
     let currentUser = null, authMode = "login", doughnutChart = null, barChart = null, selectedMonth = null;
+    let exchangeRates = null, exchangeRatesAt = 0, ratesPromise = null;
     const VALID_CATEGORIES = Object.keys(CAT_COLORS);
+    const FX_API_URL = "https://open.er-api.com/v6/latest/NGN";
+    const FX_CACHE_MS = 60 * 60 * 1000;
+    const expenseCurrency = (e) => (SYMBOLS[e?.currency] ? e.currency : "NGN");
 
     const safeStorage = {
       get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -204,12 +211,86 @@
     const saveCurrency = (c) => safeStorage.set(userKey("currency"), c);
     const getByok = () => safeStorage.get(userKey("byok")) || "";
     const saveByok = (k) => safeStorage.set(userKey("byok"), k);
-    const fmt = (n, cur = getCurrency()) => `${SYMBOLS[cur] || ""}${Number(n || 0).toLocaleString()}`;
+    const convertAmount = (amount, fromCur, toCur) => {
+      const n = Number(amount || 0);
+      if (!exchangeRates || fromCur === toCur) return n;
+      const fromRate = Number(exchangeRates[fromCur]), toRate = Number(exchangeRates[toCur]);
+      if (!Number.isFinite(fromRate) || !Number.isFinite(toRate) || fromRate <= 0) return n;
+      return n * (toRate / fromRate);
+    };
+    const fmt = (n, cur = getCurrency(), fromCur = null) => {
+      const displayCur = SYMBOLS[cur] ? cur : "NGN";
+      const sourceCur = fromCur && SYMBOLS[fromCur] ? fromCur : displayCur;
+      const converted = convertAmount(n, sourceCur, displayCur);
+      return `${SYMBOLS[displayCur]}${converted.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+    };
     const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const pad2 = (n) => String(n).padStart(2, "0");
     const localISODate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const todayStr = () => localISODate(new Date());
     const getSelectedMonth = () => selectedMonth || todayStr().slice(0, 7);
+
+    function loadCachedRates() {
+      try {
+        const raw = safeStorage.get("sn_fx_rates");
+        if (!raw) return false;
+        const cached = JSON.parse(raw);
+        if (cached?.rates && typeof cached.rates === "object") {
+          exchangeRates = cached.rates;
+          exchangeRatesAt = Number(cached.at || 0);
+          return true;
+        }
+      } catch {}
+      return false;
+    }
+
+    function saveRatesCache() {
+      safeStorage.set("sn_fx_rates", JSON.stringify({ rates: exchangeRates, at: exchangeRatesAt }));
+    }
+
+    function rateStatusText() {
+      if (!exchangeRates) return "Live rates unavailable — showing amounts unconverted";
+      const cur = SYMBOLS[getCurrency()] ? getCurrency() : "NGN";
+      const perNgn = Number(exchangeRates[cur] || 1);
+      const rateText = cur === "NGN" ? "1 NGN = ₦1" : `1 NGN = ${SYMBOLS[cur]}${perNgn.toLocaleString(undefined, { maximumFractionDigits: 6 })}`;
+      const when = exchangeRatesAt ? new Date(exchangeRatesAt).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "";
+      const stale = exchangeRatesAt && (Date.now() - exchangeRatesAt > FX_CACHE_MS);
+      return `${rateText}${when ? ` · ${stale ? "cached" : "updated"} ${when}` : ""}${stale ? " (tap ↻ to refresh)" : ""}`;
+    }
+
+    function updateRateStatus() {
+      const el = document.getElementById("rate-status");
+      if (el) el.textContent = rateStatusText();
+    }
+
+    async function fetchExchangeRates(force = false) {
+      if (ratesPromise) return ratesPromise;
+      if (!force && exchangeRates && (Date.now() - exchangeRatesAt < FX_CACHE_MS)) return exchangeRates;
+      ratesPromise = (async () => {
+        const el = document.getElementById("rate-status");
+        if (el) el.textContent = "Updating live rates…";
+        try {
+          const res = await fetch(FX_API_URL, { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (data?.result !== "success" || !data?.rates) throw new Error("Bad rates response");
+          exchangeRates = data.rates;
+          exchangeRatesAt = Date.now();
+          saveRatesCache();
+          updateRateStatus();
+          return exchangeRates;
+        } catch {
+          if (!exchangeRates) loadCachedRates();
+          updateRateStatus();
+          return exchangeRates;
+        } finally {
+          ratesPromise = null;
+        }
+      })();
+      return ratesPromise;
+    }
+
+    loadCachedRates();
 
     function isValidDateStr(s) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return false;
@@ -227,7 +308,8 @@
           const item = String(it?.item ?? "Expense").trim().slice(0, 120) || "Expense";
           const date = isValidDateStr(it?.date) ? it.date : todayStr();
           const category = VALID_CATEGORIES.includes(it?.category) ? it.category : "Other";
-          return { date, item, amount, category };
+          const currency = SYMBOLS[it?.currency] ? it.currency : (SYMBOLS[getCurrency()] ? getCurrency() : "NGN");
+          return { date, item, amount, category, currency };
         })
         .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
     }
@@ -425,10 +507,15 @@
         const color = CAT_COLORS[it.category] || CAT_COLORS.Other;
         const el = document.createElement("div");
         el.className = "card rounded-2xl px-4 py-3 flex items-center justify-between gap-3";
-        el.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(it.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(it.category)} · ${escapeHtml(it.date)}</p></div></div><span class="text-sm font-semibold text-white shrink-0">${fmt(it.amount)}</span>`;
+        el.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(it.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(it.category)} · ${escapeHtml(it.date)}</p></div></div><span class="text-sm font-semibold text-white shrink-0">${fmt(it.amount, getCurrency(), expenseCurrency(it))}</span>`;
         sessionFeed.appendChild(el);
       });
       sessionFeed.scrollTop = sessionFeed.scrollHeight;
+    }
+
+    function refreshFeed() {
+      sessionFeed.innerHTML = "";
+      appendToFeed(getExpenses().slice(0, 30).reverse());
     }
 
     document.getElementById("expense-form").onsubmit = async (e) => {
@@ -438,7 +525,7 @@
       sendBtn.disabled = true; sendIcon.classList.add("hidden"); sendSpinner.classList.remove("hidden");
       const items = await parseExpenseText(raw);
       if (items && items.length) {
-        const stamped = sanitizeItems(items).map((it) => ({ id: Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category }));
+        const stamped = sanitizeItems(items).map((it) => ({ id: Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency }));
         saveExpenses([...stamped, ...getExpenses()]);
         appendToFeed(stamped);
         input.value = ""; input.style.height = "auto";
@@ -455,13 +542,13 @@
       const monthLabel = new Date(`${scopeMonth}-02T00:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
       document.getElementById("dash-scope-label").textContent = scopeMonth === todayStr().slice(0, 7) ? "Total Spent This Month" : `Total Spent — ${monthLabel}`;
       const monthItems = expenses.filter((e) => (e.date || "").startsWith(scopeMonth));
-      const monthTotal = monthItems.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const monthTotal = monthItems.reduce((s, e) => s + convertAmount(e.amount, expenseCurrency(e), cur), 0);
       document.getElementById("dash-month-total").textContent = fmt(monthTotal, cur);
       document.getElementById("dash-stats").textContent = `${monthItems.length} entr${monthItems.length === 1 ? "y" : "ies"} in ${monthLabel} · ${expenses.length} total`;
       document.getElementById("entry-count-badge").textContent = `${monthItems.length} items`;
 
       const totals = {};
-      monthItems.forEach((e) => { const cat = VALID_CATEGORIES.includes(e.category) ? e.category : "Other"; totals[cat] = (totals[cat] || 0) + Number(e.amount || 0); });
+      monthItems.forEach((e) => { const cat = VALID_CATEGORIES.includes(e.category) ? e.category : "Other"; totals[cat] = (totals[cat] || 0) + convertAmount(e.amount, expenseCurrency(e), cur); });
       const sortedEntries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
       const labels = sortedEntries.map(([l]) => l), values = sortedEntries.map(([, v]) => v), colors = labels.map((l) => CAT_COLORS[l] || CAT_COLORS.Other);
       const grandTotal = values.reduce((a, b) => a + b, 0) || 1;
@@ -494,7 +581,7 @@
       }
 
       document.getElementById("expense-list").innerHTML = monthItems.length
-        ? monthItems.map((e) => `<div class="flex items-center justify-between bg-white/[0.03] rounded-2xl px-3.5 py-2.5 gap-2"><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(e.date)} · <span style="color:${CAT_COLORS[e.category] || '#94a3b8'}">${escapeHtml(e.category)}</span></p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur)}</span><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`).join("")
+        ? monthItems.map((e) => `<div class="flex items-center justify-between bg-white/[0.03] rounded-2xl px-3.5 py-2.5 gap-2"><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(e.date)} · <span style="color:${CAT_COLORS[e.category] || '#94a3b8'}">${escapeHtml(e.category)}</span></p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur, expenseCurrency(e))}</span><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`).join("")
         : `<p class="text-xs text-slate-500">${expenses.length ? `No expenses logged in ${escapeHtml(monthLabel)}.` : "Nothing logged yet. Switch to Log to add your first expense."}</p>`;
     }
 
@@ -512,10 +599,24 @@
         renderDashboard();
       }
     };
-    document.getElementById("currency-select").onchange = (e) => { saveCurrency(e.target.value); renderDashboard(); };
+    document.getElementById("currency-select").onchange = async (e) => {
+      saveCurrency(e.target.value);
+      updateRateStatus();
+      renderDashboard();
+      refreshFeed();
+      await fetchExchangeRates(false);
+      updateRateStatus();
+      renderDashboard();
+      refreshFeed();
+    };
+    document.getElementById("refresh-rates-btn").onclick = async () => {
+      await fetchExchangeRates(true);
+      renderDashboard();
+      refreshFeed();
+    };
     document.getElementById("export-csv-btn").onclick = () => {
-      const rows = [["Date", "Item", "Category", "Amount"]];
-      getExpenses().forEach((e) => rows.push([e.date, `"${String(e.item).replace(/"/g, '""')}"`, e.category, e.amount]));
+      const rows = [["Date", "Item", "Category", "Amount", "Currency"]];
+      getExpenses().forEach((e) => rows.push([e.date, `"${String(e.item).replace(/"/g, '""')}"`, e.category, e.amount, expenseCurrency(e)]));
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" }));
       a.download = `spendnote-${todayStr()}.csv`; a.click();
@@ -533,9 +634,15 @@
       appScreen.classList.remove("hidden");
       document.getElementById("greeting-sub").textContent = `Welcome back, ${currentUser.name}`;
       selectedMonth = safeStorage.get(userKey("month")) || todayStr().slice(0, 7);
-      sessionFeed.innerHTML = "";
-      appendToFeed(getExpenses().slice(0, 30).reverse());
+      loadCachedRates();
+      updateRateStatus();
+      refreshFeed();
       showTab("log");
+      fetchExchangeRates(false).then(() => {
+        updateRateStatus();
+        refreshFeed();
+        renderDashboard();
+      });
     }
 
     try {

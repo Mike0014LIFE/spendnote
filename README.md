@@ -10,6 +10,10 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
   regex fallback that handles multi-item notes and relative dates)
 - Dashboard with monthly totals, category doughnut/bar charts, and breakdown
 - Month picker to review any month's spending
+- Live currency conversion (NGN/USD/GBP): each expense keeps its original
+  currency, dashboard figures convert to your display currency using cached
+  exchange rates (refreshable with ↻), and CSV export preserves the original
+  amount + currency. Legacy local expenses without a currency are treated as NGN.
 - CSV export, per-expense delete, clear-all with confirmation
 - Guest mode, plus optional bring-your-own Gemini API key (Settings)
 
