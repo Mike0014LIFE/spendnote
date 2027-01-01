@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SpendNote — Natural-Language Expense Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -28,7 +28,7 @@
         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center font-bold text-slate-950 text-lg">$</div>
         <div>
           <h1 class="text-xl font-bold tracking-tight">SpendNote</h1>
-          <p class="text-xs text-slate-400">Document what you spent on in natural language. We handles the analysis.</p>
+          <p class="text-xs text-slate-400">Document what you spent on in natural language. We handle the analysis.</p>
         </div>
       </div>
 
@@ -110,16 +110,20 @@
     <main id="view-dashboard" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
       <div class="card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p class="text-xs text-slate-400 mb-1">Total Spent This Month</p>
+          <p id="dash-scope-label" class="text-xs text-slate-400 mb-1">Total Spent This Month</p>
           <h2 id="dash-month-total" class="text-3xl font-bold tracking-tight">₦0</h2>
           <p id="dash-stats" class="text-xs text-slate-400 mt-1">0 entries</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="currency-select" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none">
-            <option value="NGN">₦ NGN</option>
-            <option value="USD">$ USD</option>
-            <option value="GBP">£ GBP</option>
-          </select>
+        <div class="flex flex-wrap items-start gap-2">
+          <input id="month-select" type="month" aria-label="Month" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none [color-scheme:dark]" />
+          <div>
+            <select id="currency-select" aria-label="Display currency" title="Display symbol only — amounts are not converted yet" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none">
+              <option value="NGN">₦ NGN</option>
+              <option value="USD">$ USD</option>
+              <option value="GBP">£ GBP</option>
+            </select>
+            <p class="text-[10px] text-slate-500 mt-1">Display symbol only</p>
+          </div>
           <button id="export-csv-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20 text-xs font-medium transition">Export CSV</button>
           <button id="clear-all-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition">Clear All</button>
         </div>
@@ -128,11 +132,11 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="card rounded-3xl p-5">
           <h3 class="text-sm font-semibold mb-4">Spending by Category</h3>
-          <div class="h-56 relative flex items-center justify-center"><canvas id="doughnut-chart"></canvas></div>
+          <div class="h-56 relative flex items-center justify-center"><canvas id="doughnut-chart"></canvas><p id="doughnut-empty" class="hidden text-xs text-slate-500">No expenses logged this month.</p></div>
         </div>
         <div class="card rounded-3xl p-5">
           <h3 class="text-sm font-semibold mb-4">Category Totals</h3>
-          <div class="h-56 relative"><canvas id="bar-chart"></canvas></div>
+          <div class="h-56 relative"><canvas id="bar-chart"></canvas><p id="bar-empty" class="hidden absolute inset-0 items-center justify-center text-xs text-slate-500">No expenses logged this month.</p></div>
         </div>
       </div>
 
@@ -182,7 +186,8 @@
   <script>
     const SYMBOLS = { NGN: "₦", USD: "$", GBP: "£" };
     const CAT_COLORS = { Food: "#10b981", Transport: "#38bdf8", Bills: "#f59e0b", Shopping: "#a855f7", Health: "#f43f5e", Fun: "#ec4899", Other: "#64748b" };
-    let currentUser = null, authMode = "login", doughnutChart = null, barChart = null;
+    let currentUser = null, authMode = "login", doughnutChart = null, barChart = null, selectedMonth = null;
+    const VALID_CATEGORIES = Object.keys(CAT_COLORS);
 
     const safeStorage = {
       get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -200,7 +205,32 @@
     const getByok = () => safeStorage.get(userKey("byok")) || "";
     const saveByok = (k) => safeStorage.set(userKey("byok"), k);
     const fmt = (n, cur = getCurrency()) => `${SYMBOLS[cur] || ""}${Number(n || 0).toLocaleString()}`;
-    const todayStr = () => new Date().toISOString().split("T")[0];
+    const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const localISODate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const todayStr = () => localISODate(new Date());
+    const getSelectedMonth = () => selectedMonth || todayStr().slice(0, 7);
+
+    function isValidDateStr(s) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return false;
+      const [y, m, d] = s.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+    }
+
+    function sanitizeItems(rawItems) {
+      if (!Array.isArray(rawItems)) return [];
+      return rawItems
+        .slice(0, 20)
+        .map((it) => {
+          const amount = Number(it?.amount);
+          const item = String(it?.item ?? "Expense").trim().slice(0, 120) || "Expense";
+          const date = isValidDateStr(it?.date) ? it.date : todayStr();
+          const category = VALID_CATEGORIES.includes(it?.category) ? it.category : "Other";
+          return { date, item, amount, category };
+        })
+        .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
+    }
 
     const authScreen = document.getElementById("auth-screen");
     const appScreen = document.getElementById("app-screen");
@@ -306,13 +336,42 @@
       return "Other";
     }
 
+    function resolveLocalDate(text) {
+      const d = new Date();
+      const lower = text.toLowerCase();
+      if (/\byesterday\b/.test(lower)) { d.setDate(d.getDate() - 1); return localISODate(d); }
+      const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+      for (let i = 0; i < days.length; i++) {
+        if (new RegExp(`\\b${days[i]}\\b`).test(lower)) {
+          d.setDate(d.getDate() - ((d.getDay() - i + 7) % 7));
+          break;
+        }
+      }
+      return localISODate(d);
+    }
+
     function localParse(raw) {
-      const cleaned = raw.replace(/[₦$£,]/g, "").trim();
-      const m = cleaned.match(/(\d+(?:\.\d+)?)\s*(k)?/i);
-      if (!m) return null;
-      const amount = parseFloat(m[1]) * (m[2] ? 1000 : 1);
-      const item = cleaned.replace(m[0], "").replace(/\b(on|for|spent|bought|paid)\b/gi, "").trim() || "Expense";
-      return [{ date: todayStr(), item: item.charAt(0).toUpperCase() + item.slice(1), amount, category: guessCategory(item) }];
+      const date = resolveLocalDate(raw);
+      const noThousands = raw.replace(/(?<=\d),(?=\d)/g, "");
+      const segments = noThousands.split(/[,;]|\band\b|\bplus\b|\bthen\b|&/i).map((s) => s.trim()).filter(Boolean);
+      const items = [];
+      let pending = "";
+      for (const segment of segments) {
+        const m = segment.match(/(\d+(?:\.\d+)?)\s*(k)?\b/i);
+        if (!m) { pending = `${pending} ${segment}`.trim(); continue; }
+        const amount = parseFloat(m[1]) * (m[2] ? 1000 : 1);
+        let itemText = segment.replace(m[0], " ");
+        itemText = `${pending} ${itemText}`
+          .replace(/[₦$£]/g, " ")
+          .replace(/\b(on|for|spent|bought|paid|at|yesterday|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday|last|this)\b/gi, " ")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (!itemText) itemText = "Expense";
+        itemText = itemText.charAt(0).toUpperCase() + itemText.slice(1);
+        items.push({ date, item: itemText.slice(0, 120), amount, category: guessCategory(itemText) });
+        pending = "";
+      }
+      return items.length ? items : null;
     }
 
     function shouldUseAI(text) {
@@ -333,9 +392,10 @@
           body: JSON.stringify({ text, currency: getCurrency(), today: todayStr(), apiKey: getByok() || undefined }),
         });
         const data = await res.json();
-        if (res.ok && Array.isArray(data.items) && data.items.length > 0) {
-          status.textContent = `Logged ${data.items.length} item${data.items.length > 1 ? "s" : ""} with AI`;
-          return data.items;
+        const cleanedItems = sanitizeItems(data.items);
+        if (res.ok && cleanedItems.length > 0) {
+          status.textContent = `Logged ${cleanedItems.length} item${cleanedItems.length > 1 ? "s" : ""} with AI`;
+          return cleanedItems;
         }
       } catch {}
       const fallback = localParse(text);
@@ -365,7 +425,7 @@
         const color = CAT_COLORS[it.category] || CAT_COLORS.Other;
         const el = document.createElement("div");
         el.className = "card rounded-2xl px-4 py-3 flex items-center justify-between gap-3";
-        el.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span><div class="min-w-0"><p class="text-sm font-medium truncate">${it.item}</p><p class="text-[11px] text-slate-400">${it.category} · ${it.date}</p></div></div><span class="text-sm font-semibold text-white shrink-0">${fmt(it.amount)}</span>`;
+        el.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(it.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(it.category)} · ${escapeHtml(it.date)}</p></div></div><span class="text-sm font-semibold text-white shrink-0">${fmt(it.amount)}</span>`;
         sessionFeed.appendChild(el);
       });
       sessionFeed.scrollTop = sessionFeed.scrollHeight;
@@ -378,7 +438,7 @@
       sendBtn.disabled = true; sendIcon.classList.add("hidden"); sendSpinner.classList.remove("hidden");
       const items = await parseExpenseText(raw);
       if (items && items.length) {
-        const stamped = items.map((it) => ({ id: Date.now() + Math.random(), date: it.date || todayStr(), item: it.item || "Expense", amount: Number(it.amount) || 0, category: CAT_COLORS[it.category] ? it.category : "Other" }));
+        const stamped = sanitizeItems(items).map((it) => ({ id: Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category }));
         saveExpenses([...stamped, ...getExpenses()]);
         appendToFeed(stamped);
         input.value = ""; input.style.height = "auto";
@@ -388,39 +448,70 @@
 
     function renderDashboard() {
       const expenses = getExpenses(), cur = getCurrency();
+      const scopeMonth = getSelectedMonth();
+      const monthSelect = document.getElementById("month-select");
+      if (monthSelect && monthSelect.value !== scopeMonth) monthSelect.value = scopeMonth;
       document.getElementById("currency-select").value = cur;
-      const thisMonth = todayStr().slice(0, 7);
-      const monthItems = expenses.filter((e) => (e.date || "").startsWith(thisMonth));
+      const monthLabel = new Date(`${scopeMonth}-02T00:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      document.getElementById("dash-scope-label").textContent = scopeMonth === todayStr().slice(0, 7) ? "Total Spent This Month" : `Total Spent — ${monthLabel}`;
+      const monthItems = expenses.filter((e) => (e.date || "").startsWith(scopeMonth));
       const monthTotal = monthItems.reduce((s, e) => s + Number(e.amount || 0), 0);
       document.getElementById("dash-month-total").textContent = fmt(monthTotal, cur);
-      document.getElementById("dash-stats").textContent = `${monthItems.length} entr${monthItems.length === 1 ? "y" : "ies"} this month · ${expenses.length} total`;
-      document.getElementById("entry-count-badge").textContent = `${expenses.length} items`;
+      document.getElementById("dash-stats").textContent = `${monthItems.length} entr${monthItems.length === 1 ? "y" : "ies"} in ${monthLabel} · ${expenses.length} total`;
+      document.getElementById("entry-count-badge").textContent = `${monthItems.length} items`;
 
       const totals = {};
-      expenses.forEach((e) => { totals[e.category] = (totals[e.category] || 0) + Number(e.amount || 0); });
-      const labels = Object.keys(totals), values = Object.values(totals), colors = labels.map((l) => CAT_COLORS[l] || CAT_COLORS.Other);
+      monthItems.forEach((e) => { const cat = VALID_CATEGORIES.includes(e.category) ? e.category : "Other"; totals[cat] = (totals[cat] || 0) + Number(e.amount || 0); });
+      const sortedEntries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      const labels = sortedEntries.map(([l]) => l), values = sortedEntries.map(([, v]) => v), colors = labels.map((l) => CAT_COLORS[l] || CAT_COLORS.Other);
       const grandTotal = values.reduce((a, b) => a + b, 0) || 1;
+      const hasData = labels.length > 0;
 
-      document.getElementById("category-breakdown").innerHTML = labels.length
-        ? labels.sort((a, b) => totals[b] - totals[a]).map((cat) => {
-            const pct = Math.round((totals[cat] / grandTotal) * 100);
-            return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="text-slate-300">${cat}</span><span class="font-medium">${fmt(totals[cat], cur)} (${pct}%)</span></div><div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${CAT_COLORS[cat] || CAT_COLORS.Other}"></div></div></div>`;
+      document.getElementById("category-breakdown").innerHTML = hasData
+        ? sortedEntries.map(([cat, total]) => {
+            const pct = Math.round((total / grandTotal) * 100);
+            return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtml(cat)}</span><span class="font-medium">${fmt(total, cur)} (${pct}%)</span></div><div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${CAT_COLORS[cat] || CAT_COLORS.Other}"></div></div></div>`;
           }).join("")
-        : `<p class="text-xs text-slate-500">No expenses logged yet.</p>`;
+        : `<p class="text-xs text-slate-500">No expenses logged in ${escapeHtml(monthLabel)} yet.</p>`;
+
+      const doughnutCanvas = document.getElementById("doughnut-chart");
+      const barCanvas = document.getElementById("bar-chart");
+      const doughnutEmpty = document.getElementById("doughnut-empty");
+      const barEmpty = document.getElementById("bar-empty");
+      if (doughnutCanvas) doughnutCanvas.style.display = hasData ? "" : "none";
+      if (barCanvas) barCanvas.style.display = hasData ? "" : "none";
+      if (doughnutEmpty) doughnutEmpty.classList.toggle("hidden", hasData);
+      if (barEmpty) { barEmpty.classList.toggle("hidden", hasData); barEmpty.classList.toggle("flex", !hasData); }
 
       if (typeof Chart !== "undefined") {
         if (doughnutChart) doughnutChart.destroy();
         if (barChart) barChart.destroy();
-        doughnutChart = new Chart(document.getElementById("doughnut-chart"), { type: "doughnut", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#94a3b8", boxWidth: 10, font: { size: 11 } } } } } });
-        barChart = new Chart(document.getElementById("bar-chart"), { type: "bar", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.05)" } } } } });
+        doughnutChart = null; barChart = null;
+        if (hasData) {
+          doughnutChart = new Chart(doughnutCanvas, { type: "doughnut", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#94a3b8", boxWidth: 10, font: { size: 11 } } } } } });
+          barChart = new Chart(barCanvas, { type: "bar", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.05)" } } } } });
+        }
       }
 
-      document.getElementById("expense-list").innerHTML = expenses.length
-        ? expenses.map((e) => `<div class="flex items-center justify-between bg-white/[0.03] rounded-2xl px-3.5 py-2.5 gap-2"><div class="min-w-0"><p class="text-sm font-medium truncate">${e.item}</p><p class="text-[11px] text-slate-400">${e.date} · <span style="color:${CAT_COLORS[e.category] || '#94a3b8'}">${e.category}</span></p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur)}</span><button type="button" onclick="deleteExpense(${e.id})" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`).join("")
-        : `<p class="text-xs text-slate-500">Nothing logged yet. Switch to Log to add your first expense.</p>`;
+      document.getElementById("expense-list").innerHTML = monthItems.length
+        ? monthItems.map((e) => `<div class="flex items-center justify-between bg-white/[0.03] rounded-2xl px-3.5 py-2.5 gap-2"><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(e.date)} · <span style="color:${CAT_COLORS[e.category] || '#94a3b8'}">${escapeHtml(e.category)}</span></p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur)}</span><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`).join("")
+        : `<p class="text-xs text-slate-500">${expenses.length ? `No expenses logged in ${escapeHtml(monthLabel)}.` : "Nothing logged yet. Switch to Log to add your first expense."}</p>`;
     }
 
-    window.deleteExpense = (id) => { saveExpenses(getExpenses().filter((e) => e.id !== id)); renderDashboard(); };
+    document.getElementById("expense-list").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-delete-id]");
+      if (!btn) return;
+      const id = Number(btn.dataset.deleteId);
+      saveExpenses(getExpenses().filter((x) => x.id !== id));
+      renderDashboard();
+    });
+    document.getElementById("month-select").onchange = (e) => {
+      if (/^\d{4}-\d{2}$/.test(e.target.value)) {
+        selectedMonth = e.target.value;
+        safeStorage.set(userKey("month"), selectedMonth);
+        renderDashboard();
+      }
+    };
     document.getElementById("currency-select").onchange = (e) => { saveCurrency(e.target.value); renderDashboard(); };
     document.getElementById("export-csv-btn").onclick = () => {
       const rows = [["Date", "Item", "Category", "Amount"]];
@@ -441,7 +532,9 @@
       authScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
       document.getElementById("greeting-sub").textContent = `Welcome back, ${currentUser.name}`;
+      selectedMonth = safeStorage.get(userKey("month")) || todayStr().slice(0, 7);
       sessionFeed.innerHTML = "";
+      appendToFeed(getExpenses().slice(0, 30).reverse());
       showTab("log");
     }
 
