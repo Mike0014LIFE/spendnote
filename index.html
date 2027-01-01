@@ -11,6 +11,7 @@
   <title>SpendNote — Natural-Language Expense Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -55,13 +56,13 @@
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">Password</label>
-          <input id="auth-password" type="password" required minlength="4" placeholder="••••••" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+          <input id="auth-password" type="password" required minlength="6" placeholder="••••••" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
         </div>
         <p id="auth-error" class="text-xs text-rose-400 hidden"></p>
         <button id="auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Sign In</button>
         <button id="guest-btn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition">Continue as Guest (Local)</button>
       </form>
-      <p class="text-[11px] text-slate-500 text-center mt-4">Local browser storage only (no cloud DB yet).</p>
+      <p class="text-[11px] text-slate-500 text-center mt-4">Accounts sync to the cloud. Guest mode stays on this device only.</p>
     </div>
   </div>
 
@@ -367,6 +368,7 @@
         <span id="sheet-avatar" class="w-20 h-20 rounded-full bg-slate-900 text-white flex items-center justify-center text-2xl font-bold">G</span>
         <h3 id="profile-sheet-name" class="font-bold text-lg mt-3">Guest</h3>
         <p id="profile-sheet-email" class="text-xs text-slate-500">guest@local</p>
+        <p id="profile-mode" class="text-[11px] text-indigo-600 font-medium mt-1">Guest mode — saved on this device only</p>
       </div>
       <div class="flex items-center justify-between">
         <h3 class="font-semibold text-base">Profile</h3>
@@ -374,7 +376,7 @@
       </div>
       <div>
         <label class="block text-xs text-slate-600 font-medium mb-1">Optional: Your own Gemini API key</label>
-        <p class="text-[11px] text-slate-500 mb-2">Leave blank to use SpendNote's built-in AI proxy automatically.</p>
+        <p class="text-[11px] text-slate-500 mb-2">Cloud accounts (signed in) use SpendNote's built-in AI automatically. Guest mode uses your own key below, or the quick fallback parser.</p>
         <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
       </div>
       <div class="flex gap-2 justify-between items-center">
@@ -384,10 +386,21 @@
     </div>
   </div>
 
+  <div id="import-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-xs rounded-3xl p-5 space-y-4 text-center">
+      <h3 class="font-semibold text-base">Bring your expenses over?</h3>
+      <p class="text-xs text-slate-500">We found <span id="import-count" class="font-bold text-slate-700">0</span> expenses saved on this device that aren’t in your cloud account yet. Import them now so they sync everywhere.</p>
+      <div class="flex gap-2">
+        <button id="import-skip-btn" type="button" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium">Not now</button>
+        <button id="import-confirm-btn" type="button" class="flex-1 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Import</button>
+      </div>
+    </div>
+  </div>
+
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="card w-full max-w-xs rounded-3xl p-5 space-y-4 text-center">
       <h3 class="font-semibold text-base">Clear all expenses?</h3>
-      <p class="text-xs text-slate-500">This deletes all logged entries for your account in this browser.</p>
+      <p class="text-xs text-slate-500">This deletes all logged entries for your account — on this device and in the cloud.</p>
       <div class="flex gap-2">
         <button id="cancel-clear" type="button" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium">Cancel</button>
         <button id="confirm-clear" type="button" class="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">Clear All</button>
@@ -434,6 +447,224 @@
     const saveCurrency = (c) => safeStorage.set(userKey("currency"), c);
     const getByok = () => safeStorage.get(userKey("byok")) || "";
     const saveByok = (k) => safeStorage.set(userKey("byok"), k);
+    /* ---- Phase 2: Supabase cloud (auth + sync). The publishable key is public by design; Row Level Security protects the data. ---- */
+    const SUPABASE_URL = "https://pzalhcvodezgvbpodfty.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0dcOoZwRSrzZgv8M6ffB_g_EZjh2Ld7";
+    const VALID_SOURCES = ["manual", "ai", "receipt", "import", "sample"];
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let supabaseClient = null;
+    try { if (window.supabase?.createClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY); } catch { supabaseClient = null; }
+    let cloudUserId = null;
+    let cloudSessionEnteredFor = null;
+    let pendingImportItems = [];
+    const isCloud = () => !!supabaseClient && !!cloudUserId;
+    function randomUuid() {
+      try { if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID(); } catch {}
+      try {
+        const b = new Uint8Array(16); globalThis.crypto.getRandomValues(b);
+        b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+        const h = [...b].map((x) => x.toString(16).padStart(2, "0"));
+        return `${h.slice(0, 4).join("")}-${h.slice(4, 6).join("")}-${h.slice(6, 8).join("")}-${h.slice(8, 10).join("")}-${h.slice(10, 16).join("")}`;
+      } catch { return `id-${Date.now()}-${Math.random()}`; }
+    }
+    function friendlyAuthError(err) {
+      const m = String(err?.message || err || "").toLowerCase();
+      if (m.includes("invalid login")) return "Incorrect email or password.";
+      if (m.includes("email not confirmed")) return "Please confirm your email first \u2014 check your inbox, then sign in.";
+      if (m.includes("already registered") || m.includes("already exists")) return "An account with this email already exists. Try Sign In.";
+      if (m.includes("password should be") || m.includes("weak password") || m.includes("at least")) return "Password is too weak \u2014 use at least 6 characters.";
+      if (m.includes("valid email")) return "Please enter a valid email address.";
+      if (m.includes("failed to fetch") || m.includes("network")) return "Network problem \u2014 check your connection and try again.";
+      return String(err?.message || "Something went wrong. Please try again.");
+    }
+    async function getAccessToken() {
+      try { const { data } = await supabaseClient.auth.getSession(); return data.session?.access_token || ""; } catch { return ""; }
+    }
+    function expenseToRow(e) {
+      return {
+        id: UUID_RE.test(String(e.id || "")) ? e.id : randomUuid(),
+        user_id: cloudUserId,
+        expense_date: e.date,
+        item: e.item,
+        amount: e.amount,
+        category: VALID_CATEGORIES.includes(e.category) ? e.category : "Other",
+        currency: expenseCurrency(e),
+        source: VALID_SOURCES.includes(e.source) ? e.source : "manual",
+      };
+    }
+    function rowToExpense(r) {
+      return { id: r.id, date: r.expense_date, item: r.item, amount: Number(r.amount), category: r.category, currency: r.currency || "NGN", source: r.source || "manual" };
+    }
+    const getPendingExpenses = () => { try { return JSON.parse(safeStorage.get(userKey("pending")) || "[]"); } catch { return []; } };
+    const savePendingExpenses = (arr) => safeStorage.set(userKey("pending"), JSON.stringify(arr));
+    const getPendingDeletes = () => { try { return JSON.parse(safeStorage.get(userKey("pending_deletes")) || "[]"); } catch { return []; } };
+    const savePendingDeletes = (arr) => safeStorage.set(userKey("pending_deletes"), JSON.stringify(arr));
+    const getPendingBudget = () => { try { return JSON.parse(safeStorage.get(userKey("pending_budget")) || "null"); } catch { return null; } };
+    const savePendingBudget = (b) => { if (b) safeStorage.set(userKey("pending_budget"), JSON.stringify(b)); else safeStorage.remove(userKey("pending_budget")); };
+    async function flushPendingExpenses() {
+      if (!isCloud()) return;
+      if (getPendingDeletes().includes("ALL")) {
+        const { error } = await supabaseClient.from("expenses").delete().eq("user_id", cloudUserId);
+        if (error) throw error;
+        savePendingDeletes(getPendingDeletes().filter((id) => id !== "ALL"));
+      }
+      const pending = getPendingExpenses();
+      if (pending.length) {
+        const { error } = await supabaseClient.from("expenses").upsert(pending.map(expenseToRow));
+        if (error) throw error;
+        savePendingExpenses([]);
+      }
+      const restDeletes = getPendingDeletes().filter((id) => id !== "ALL");
+      for (const id of restDeletes) {
+        const { error } = await supabaseClient.from("expenses").delete().eq("id", id);
+        if (error) throw error;
+      }
+      if (restDeletes.length) savePendingDeletes([]);
+    }
+    async function flushPendingBudget() {
+      if (!isCloud()) return;
+      const pending = getPendingBudget();
+      if (!pending) return;
+      const { error } = await supabaseClient.from("budgets").upsert({ user_id: cloudUserId, amount: pending.amount, currency: SYMBOLS[pending.currency] ? pending.currency : "NGN" });
+      if (error) throw error;
+      savePendingBudget(null);
+    }
+    async function cloudFetchExpenses() {
+      const { data, error } = await supabaseClient.from("expenses").select("*").eq("user_id", cloudUserId).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000);
+      if (error) throw error;
+      return (data || []).map(rowToExpense);
+    }
+    async function cloudFetchBudget() {
+      const { data, error } = await supabaseClient.from("budgets").select("*").eq("user_id", cloudUserId).maybeSingle();
+      if (error) throw error;
+      if (data) saveBudget({ amount: Number(data.amount), currency: data.currency || "NGN" });
+    }
+    async function queueCloudUpsert(items) {
+      if (!isCloud()) return;
+      try {
+        const { error } = await supabaseClient.from("expenses").upsert(items.map(expenseToRow));
+        if (error) throw error;
+      } catch {
+        const merged = [...getPendingExpenses()];
+        items.forEach((it) => { if (!merged.some((x) => String(x.id) === String(it.id))) merged.push(it); });
+        savePendingExpenses(merged);
+        showToast("Saved on this device \u2014 will sync to cloud when you're back online");
+      }
+    }
+    async function queueCloudDelete(id) {
+      if (!isCloud()) return;
+      savePendingExpenses(getPendingExpenses().filter((x) => String(x.id) !== String(id)));
+      if (!UUID_RE.test(String(id || ""))) return;
+      try {
+        const { error } = await supabaseClient.from("expenses").delete().eq("id", id);
+        if (error) throw error;
+        savePendingDeletes(getPendingDeletes().filter((x) => String(x) !== String(id)));
+      } catch {
+        if (!getPendingDeletes().some((x) => String(x) === String(id))) savePendingDeletes([...getPendingDeletes(), id]);
+        showToast("Deleted on this device \u2014 cloud delete will retry when you're back online");
+      }
+    }
+    async function queueCloudClearAll() {
+      if (!isCloud()) return;
+      try {
+        const { error } = await supabaseClient.from("expenses").delete().eq("user_id", cloudUserId);
+        if (error) throw error;
+        savePendingDeletes(getPendingDeletes().filter((id) => id !== "ALL"));
+      } catch {
+        showToast("Cleared on this device \u2014 cloud delete will retry when you're back online");
+      }
+    }
+    async function syncBudgetToCloud(budget) {
+      if (!isCloud()) return;
+      try {
+        const { error } = await supabaseClient.from("budgets").upsert({ user_id: cloudUserId, amount: budget.amount, currency: SYMBOLS[budget.currency] ? budget.currency : "NGN" });
+        if (error) throw error;
+        savePendingBudget(null);
+      } catch {
+        savePendingBudget(budget);
+        showToast("Budget saved on this device \u2014 will sync to cloud when you're back online");
+      }
+    }
+    function refreshAllViews() { refreshFeed(); updateTodaySummary(); renderDashboard(); renderCalendar(); }
+    function localImportCandidates() {
+      const seen = new Set(); const out = [];
+      ["sn_guest@local_expenses", userKey("expenses")].forEach((key) => {
+        let rows = []; try { rows = JSON.parse(safeStorage.get(key) || "[]"); } catch {}
+        if (!Array.isArray(rows)) return;
+        rows.forEach((r) => {
+          if (UUID_RE.test(String(r?.id || ""))) return;
+          const sig = `${r.date}|${r.item}|${r.amount}|${r.category}|${r.currency || "NGN"}`;
+          if (seen.has(sig)) return; seen.add(sig); out.push(r);
+        });
+      });
+      return sanitizeItems(out).map((it) => ({ ...it, source: "import" }));
+    }
+    function maybePromptGuestImport() {
+      if (!isCloud()) return;
+      if (safeStorage.get(`sn_imported_local_${cloudUserId}`)) return;
+      const candidates = localImportCandidates();
+      if (!candidates.length) return;
+      pendingImportItems = candidates;
+      const countEl = document.getElementById("import-count");
+      if (countEl) countEl.textContent = candidates.length;
+      const modal = document.getElementById("import-modal");
+      if (modal) { modal.classList.remove("hidden"); modal.classList.add("flex"); }
+    }
+    async function enterCloudSession(user) {
+      if (!user?.id || !supabaseClient) return;
+      if (cloudSessionEnteredFor === user.id) return;
+      cloudSessionEnteredFor = user.id;
+      cloudUserId = user.id;
+      const email = String(user.email || "").toLowerCase();
+      let displayName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "").trim() || email.split("@")[0] || "there";
+      currentUser = { email, name: displayName, id: user.id, mode: "cloud" };
+      try {
+        const { data: profile } = await supabaseClient.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+        if (profile?.display_name) displayName = profile.display_name;
+        currentUser.name = displayName;
+        await supabaseClient.from("profiles").upsert({ id: user.id, email, display_name: displayName });
+      } catch {}
+      safeStorage.set("sn_session", JSON.stringify(currentUser));
+      const users = getUsers(); users[email] = { name: displayName }; saveUsers(users);
+      bootApp();
+      try {
+        await flushPendingExpenses();
+        const cloudExpenses = await cloudFetchExpenses();
+        saveExpenses(cloudExpenses);
+        try { await flushPendingBudget(); await cloudFetchBudget(); } catch {}
+        refreshAllViews();
+        maybePromptGuestImport();
+      } catch {
+        showToast("Cloud sync isn't available yet \u2014 showing this device's data. New items will queue and sync later.");
+      }
+    }
+    document.getElementById("import-confirm-btn").onclick = async () => {
+      const modal = document.getElementById("import-modal");
+      const hideModal = () => { if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); } };
+      const items = pendingImportItems.map((it) => ({ ...it, id: randomUuid(), source: "import" }));
+      try {
+        if (isCloud()) {
+          const { error } = await supabaseClient.from("expenses").upsert(items.map(expenseToRow));
+          if (error) throw error;
+        }
+        saveExpenses([...items, ...getExpenses()]);
+        if (cloudUserId) safeStorage.set(`sn_imported_local_${cloudUserId}`, "1");
+        pendingImportItems = [];
+        hideModal();
+        refreshAllViews();
+        showToast(`Imported ${items.length} expense${items.length === 1 ? "" : "s"} to your cloud account`);
+      } catch {
+        hideModal();
+        showToast("Import didn't complete \u2014 your on-device expenses are still saved. Sign in again to retry.");
+      }
+    };
+    document.getElementById("import-skip-btn").onclick = () => {
+      if (cloudUserId) safeStorage.set(`sn_imported_local_${cloudUserId}`, "1");
+      pendingImportItems = [];
+      const modal = document.getElementById("import-modal");
+      if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+    };
+
     const convertAmount = (amount, fromCur, toCur) => {
       const n = Number(amount || 0);
       if (!exchangeRates || fromCur === toCur) return n;
@@ -542,7 +773,8 @@
           const date = isValidDateStr(it?.date) ? it.date : todayStr();
           const category = VALID_CATEGORIES.includes(it?.category) ? it.category : "Other";
           const currency = SYMBOLS[it?.currency] ? it.currency : (SYMBOLS[getCurrency()] ? getCurrency() : "NGN");
-          return { date, item, amount, category, currency };
+          const source = VALID_SOURCES.includes(it?.source) ? it.source : "manual";
+          return { date, item, amount, category, currency, source };
         })
         .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
     }
@@ -577,42 +809,54 @@
     });
 
     document.getElementById("guest-btn").onclick = () => {
-      currentUser = { email: "guest@local", name: "Guest" };
+      cloudUserId = null;
+      cloudSessionEnteredFor = null;
+      currentUser = { email: "guest@local", name: "Guest", mode: "guest" };
       safeStorage.set("sn_session", JSON.stringify(currentUser));
       bootApp();
     };
 
-    document.getElementById("auth-form").onsubmit = (e) => {
+    document.getElementById("auth-form").onsubmit = async (e) => {
       e.preventDefault();
       const email = document.getElementById("auth-email").value.trim().toLowerCase();
       const password = document.getElementById("auth-password").value;
       const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
-      const users = getUsers();
-
-      if (authMode === "signup") {
-        if (users[email]) {
-          authError.textContent = "An account with this email already exists.";
-          authError.classList.remove("hidden");
-          return;
+      authError.classList.add("hidden");
+      authSubmit.disabled = true;
+      authSubmit.textContent = authMode === "signup" ? "Creating account\u2026" : "Signing in\u2026";
+      try {
+        if (!supabaseClient) throw new Error("Cloud sign-in is unavailable right now \u2014 you can continue as Guest.");
+        if (authMode === "signup") {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { display_name: name } } });
+          if (error) throw error;
+          if (!data.session) {
+            authError.textContent = "Account created \u2014 please check your email to confirm your address, then sign in.";
+            authError.classList.remove("hidden");
+            setAuthMode("login");
+            return;
+          }
+          await enterCloudSession(data.session.user);
+        } else {
+          const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await enterCloudSession(data.session.user);
         }
-        users[email] = { name, password };
-        saveUsers(users);
-        currentUser = { email, name };
-      } else {
-        if (!users[email] || users[email].password !== password) {
-          authError.textContent = "Incorrect email or password. Try Create Account or Guest.";
-          authError.classList.remove("hidden");
-          return;
-        }
-        currentUser = { email, name: users[email].name };
+      } catch (err) {
+        authError.textContent = friendlyAuthError(err);
+        authError.classList.remove("hidden");
+      } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent = authMode === "signup" ? "Create Account" : "Sign In";
       }
-      safeStorage.set("sn_session", JSON.stringify(currentUser));
-      bootApp();
     };
 
-    function doSignOut() {
+        async function doSignOut() {
+      const wasCloud = isCloud();
+      cloudUserId = null;
+      cloudSessionEnteredFor = null;
       safeStorage.remove("sn_session");
       currentUser = null;
+      if (wasCloud && supabaseClient) { try { await supabaseClient.auth.signOut(); } catch {} }
       document.getElementById("settings-modal").classList.add("hidden");
       document.getElementById("bottom-nav").classList.add("hidden");
       const quickWrap = document.getElementById("quick-add-wrap");
@@ -620,7 +864,7 @@
       appScreen.classList.add("hidden");
       authScreen.classList.remove("hidden");
     }
-    document.getElementById("settings-signout").onclick = doSignOut;
+    document.getElementById("settings-signout").onclick = () => { void doSignOut(); };
 
     const viewLog = document.getElementById("view-log");
     const viewCalendar = document.getElementById("view-calendar");
@@ -701,9 +945,11 @@
       }
       status.textContent = "Parsing with AI...";
       try {
+        const headers = { "Content-Type": "application/json" };
+        if (isCloud()) { const token = await getAccessToken(); if (token) headers.Authorization = `Bearer ${token}`; }
         const res = await fetch("/.netlify/functions/parse", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ text, currency: getCurrency(), today: todayStr(), apiKey: getByok() || undefined }),
         });
         const data = await res.json();
@@ -760,11 +1006,12 @@
     }
 
     function addExpenses(items) {
-      const stamped = sanitizeItems(items).map((it) => ({ id: Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency }));
+      const stamped = sanitizeItems(items).map((it) => ({ id: isCloud() ? randomUuid() : Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency, source: it.source || "manual" }));
       if (!stamped.length) return [];
       saveExpenses([...stamped, ...getExpenses()]);
       appendToFeed(stamped);
       updateTodaySummary();
+      if (isCloud()) { void queueCloudUpsert(stamped); }
       return stamped;
     }
 
@@ -983,7 +1230,7 @@
         if (action === "type") { openAiComposer(); }
         else if (action === "voice") { openAiComposer(); startVoiceInput(); }
         else if (action === "manual") { openManualModal(); }
-        else if (action === "receipt") { showToast("Receipt import arrives with cloud sync in Phase 2 — use Type, Voice or Manual for now."); }
+        else if (action === "receipt") { showToast("Receipt import is coming next \u2014 cloud storage is ready for it. Use Type, Voice or Manual for now."); }
       };
     });
 
@@ -994,6 +1241,7 @@
       const amount = Number(document.getElementById("budget-input").value);
       if (!Number.isFinite(amount) || amount <= 0) return;
       saveBudget({ amount, currency: getCurrency() });
+      if (isCloud()) { void syncBudgetToCloud({ amount, currency: getCurrency() }); }
       const form = document.getElementById("budget-form");
       form.classList.add("hidden");
       form.classList.remove("flex");
@@ -1032,6 +1280,8 @@
       if (nameEl) nameEl.textContent = name;
       const emailEl = document.getElementById("profile-sheet-email");
       if (emailEl) emailEl.textContent = email;
+      const modeEl = document.getElementById("profile-mode");
+      if (modeEl) modeEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced across your devices" : "Guest mode \u2014 saved on this device only";
     }
 
     function openProfileSheet() {
@@ -1334,8 +1584,9 @@
     document.getElementById("expense-list").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-delete-id]");
       if (!btn) return;
-      const id = Number(btn.dataset.deleteId);
-      saveExpenses(getExpenses().filter((x) => x.id !== id));
+      const id = String(btn.dataset.deleteId);
+      saveExpenses(getExpenses().filter((x) => String(x.id) !== id));
+      if (isCloud()) { void queueCloudDelete(id); }
       renderDashboard();
       updateTodaySummary();
       renderCalendar();
@@ -1375,7 +1626,7 @@
 
     document.getElementById("clear-all-btn").onclick = () => document.getElementById("confirm-modal").classList.remove("hidden");
     document.getElementById("cancel-clear").onclick = () => document.getElementById("confirm-modal").classList.add("hidden");
-    document.getElementById("confirm-clear").onclick = () => { saveExpenses([]); document.getElementById("confirm-modal").classList.add("hidden"); refreshFeed(); updateTodaySummary(); renderDashboard(); renderCalendar(); };
+    document.getElementById("confirm-clear").onclick = () => { saveExpenses([]); if (isCloud()) { savePendingExpenses([]); savePendingDeletes(["ALL"]); void queueCloudClearAll(); } document.getElementById("confirm-modal").classList.add("hidden"); refreshFeed(); updateTodaySummary(); renderDashboard(); renderCalendar(); };
     document.getElementById("close-settings").onclick = () => document.getElementById("settings-modal").classList.add("hidden");
     document.getElementById("save-settings").onclick = () => { saveByok(document.getElementById("byok-input").value.trim()); document.getElementById("settings-modal").classList.add("hidden"); };
 
@@ -1409,10 +1660,21 @@
 
     try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch {}
 
-    try {
-      const saved = safeStorage.get("sn_session");
-      if (saved) { currentUser = JSON.parse(saved); if (currentUser?.email) bootApp(); }
-    } catch {}
-  </script>
+if (supabaseClient) {
+      try { supabaseClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN" && session?.user?.id && session.user.id !== cloudSessionEnteredFor) { void enterCloudSession(session.user); } }); } catch {}
+    }
+    (async () => {
+      try {
+        if (supabaseClient) {
+          const { data } = await supabaseClient.auth.getSession();
+          if (data.session?.user) { await enterCloudSession(data.session.user); return; }
+        }
+      } catch {}
+      try {
+        const saved = safeStorage.get("sn_session");
+        if (saved) { const parsed = JSON.parse(saved); if (parsed?.email && parsed.mode !== "cloud") { currentUser = parsed; bootApp(); } }
+      } catch {}
+    })();
+    </script>
 </body>
 </html>

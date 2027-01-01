@@ -25,7 +25,11 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
   exchange rates (refreshable with ↻), and CSV export preserves the original
   amount + currency. Legacy local expenses without a currency are treated as NGN.
 - CSV export, shareable monthly summary, per-expense delete, clear-all with confirmation
-- Guest mode, plus optional bring-your-own Gemini API key (Settings)
+- Real accounts with cloud sync (Supabase Auth + Postgres): expenses and
+  the monthly budget follow you across devices, protected by per-user Row
+  Level Security. Guest mode still works fully offline/local, and you're
+  offered a one-tap import of on-device expenses right after signing up.
+  Optional bring-your-own Gemini API key stays in Settings.
 
 ## Run locally
 
@@ -59,16 +63,35 @@ See `.env.example`. Never commit a real `.env` file — it's git-ignored.
 3. Deploy. The static site is served from the repo root and the parse
    function is picked up from `netlify/functions/`.
 
+## Phase 2 setup (Supabase)
+
+1. Create a Supabase project and open **SQL Editor → New query**.
+2. Paste the whole of [`supabase/schema.sql`](supabase/schema.sql) and click
+   **Run**. This creates `profiles`, `expenses`, `budgets` with owner-only
+   Row Level Security, plus a private `receipts` storage bucket ready for
+   future receipt uploads. Safe to re-run.
+3. In Netlify (**Site settings → Environment variables**) add
+   `SUPABASE_URL` and `SUPABASE_ANON_KEY` (values from Supabase
+   **Settings → API**; the frontend already ships with the project's
+   publishable key). Redeploy so the parse function picks them up.
+4. Create an account in the app. If email confirmation is enabled in
+   Supabase Auth settings, confirm via the email link, then sign in.
+
+Signed-in users' expenses/budget sync to Postgres (with an on-device cache
+and a pending-sync queue for offline edits). Guest mode never leaves the
+browser. The AI parse endpoint now requires a valid Supabase sign-in token
+to use the server Gemini key — guests use their own key (Settings) or the
+offline fallback parser.
+
 ## Data & security status
 
-Accounts, expenses, and the optional monthly budget are currently stored
-**only in the browser** (localStorage) — there is no cloud database yet, so
-data does not sync across devices and is lost if browser storage is cleared.
-A database-backed auth/data layer is planned as the next phase, and will
-also enable receipt/screenshot import (currently shown as "Phase 2" in the
-quick-add menu). AI parsing output is
-validated on both the server and the client (amount > 0, valid date,
-known categories), and all user/AI text is HTML-escaped before rendering.
+Cloud accounts: data lives in Supabase Postgres under per-user RLS
+policies (`auth.uid() = user_id`); the frontend only ever sees the signed-in
+user's own rows. Guests and pre-Phase-2 local accounts remain in browser
+localStorage only. AI parsing output is validated on both the server and
+the client (amount > 0, valid date, known categories), and all user/AI
+text is HTML-escaped before rendering. The server Gemini key is never
+exposed to the browser.
 
 ## Project structure
 
