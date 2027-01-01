@@ -8,8 +8,13 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
 
 - Log expenses in natural language (AI parsing via Gemini, with an offline
   regex fallback that handles multi-item notes and relative dates)
-- Dashboard with monthly totals, category doughnut/bar charts, and breakdown
+- Dashboard with monthly totals, category doughnut (with centre total)/bar charts, category icon cards, expense search, and an optional monthly budget with progress
+- Calendar view with per-day totals — tap a day to see or add its expenses
 - Month picker to review any month's spending
+- Bottom navigation (Log / Calendar / Dashboard / Settings) and a "+" quick-add menu: type, voice input (browser speech recognition), or a structured manual-add form
+- Time-aware greeting and a "today so far" summary on the Log screen
+- Sample expenses on first run so new users can see how it works
+- Installable PWA (manifest, icons, offline app shell via service worker)
 - Live currency conversion (NGN/USD/GBP): each expense keeps its original
   currency, dashboard figures convert to your display currency using cached
   exchange rates (refreshable with ↻), and CSV export preserves the original
@@ -51,10 +56,12 @@ See `.env.example`. Never commit a real `.env` file — it's git-ignored.
 
 ## Data & security status
 
-Accounts and expenses are currently stored **only in the browser**
-(localStorage) — there is no cloud database yet, so data does not sync
-across devices and is lost if browser storage is cleared. A database-backed
-auth/data layer is planned as the next phase. AI parsing output is
+Accounts, expenses, and the optional monthly budget are currently stored
+**only in the browser** (localStorage) — there is no cloud database yet, so
+data does not sync across devices and is lost if browser storage is cleared.
+A database-backed auth/data layer is planned as the next phase, and will
+also enable receipt/screenshot import (currently shown as "Phase 2" in the
+quick-add menu). AI parsing output is
 validated on both the server and the client (amount > 0, valid date,
 known categories), and all user/AI text is HTML-escaped before rendering.
 
@@ -63,4 +70,7 @@ known categories), and all user/AI text is HTML-escaped before rendering.
 ```
 index.html                  # UI + app logic (single-page app)
 netlify/functions/parse.mjs # Gemini expense-parsing endpoint
+manifest.webmanifest        # PWA manifest
+sw.js                       # Service worker (offline app shell)
+icons/                      # PWA / home-screen icons
 ```
