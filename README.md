@@ -25,6 +25,11 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
   exchange rates (refreshable with ↻), and CSV export preserves the original
   amount + currency. Legacy local expenses without a currency are treated as NGN.
 - CSV export, shareable monthly summary, per-expense delete, clear-all with confirmation
+- Danger-zone deletions in Settings (both require re-entering your
+  password and typing DELETE): *Delete my cloud data* removes expenses,
+  budget, profile and receipt files but keeps the login; *Delete account
+  permanently* additionally removes the login itself via a server-side
+  admin endpoint (`netlify/functions/delete-account.mjs`)
 - Edit any expense (dashboard/calendar pencil button, reusing the manual
   entry form) with Undo toasts for edits, deletes, and clear-all; editable
   display name and current-password-verified password change in Settings
@@ -60,6 +65,9 @@ netlify dev   # requires the Netlify CLI and GEMINI_API_KEY set (see below)
 | `GEMINI_API_KEY` | Yes (for AI parsing on Netlify) | Server-side Gemini key used by `netlify/functions/parse.mjs` |
 | `GEMINI_MODEL` | No | Overrides the default Gemini model in the parse function |
 | `GEMINI_VISION_MODEL` | No | Vision model for receipt reading; falls back to `gemini-2.5-flash` if unset/failing |
+| `SUPABASE_URL` | Yes (Phase 2) | Project URL from Supabase Settings → API; used by the server functions to verify sign-in tokens |
+| `SUPABASE_ANON_KEY` | Yes (Phase 2) | The **publishable/anon** key (safe to expose in the frontend; RLS protects data) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Only for account deletion | Server-only secret used by `delete-account.mjs` to delete the auth user (database rows then cascade). Bypasses RLS — set it only in Netlify's server environment, never in frontend code or chat |
 
 See `.env.example`. Never commit a real `.env` file — it's git-ignored.
 
