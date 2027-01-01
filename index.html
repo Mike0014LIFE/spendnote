@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SpendNote — Natural-Language Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #0b0e14; color: #f3f4f6; margin: 0; }
+    .card { background: #131822; border: 1px solid rgba(255,255,255,0.07); }
+    .chip { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); }
+    .chip:hover { background: rgba(99,102,241,0.16); border-color: rgba(99,102,241,0.4); }
+    textarea::-webkit-scrollbar { width: 4px; }
+    textarea::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="card w-full max-w-sm rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center font-bold text-slate-950 text-lg">$</div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">SpendNote</h1>
+          <p class="text-xs text-slate-400">Write what you spent on. AI handles the rest.</p>
+        </div>
+      </div>
+
+      <div class="flex bg-slate-900/80 p-1 rounded-xl mb-5 border border-white/5">
+        <button id="auth-tab-login" class="flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300">Sign In</button>
+        <button id="auth-tab-signup" class="flex-1 py-2 text-xs font-medium rounded-lg text-slate-400">Create Account</button>
+      </div>
+
+      <form id="auth-form" class="space-y-3">
+        <div id="auth-name-wrap" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">First name</label>
+          <input id="auth-name" type="text" placeholder="Michael" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Email</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="4" placeholder="••••••" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        </div>
+        <p id="auth-error" class="text-xs text-rose-400 hidden"></p>
+        <button id="auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Sign In</button>
+      </form>
+      <p class="text-[11px] text-slate-500 text-center mt-4">Accounts are stored privately in this browser.</p>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-20 bg-[#0b0e14]/90 backdrop-blur-md border-b border-white/5 px-3 sm:px-6 py-3">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center font-bold text-slate-950 text-sm">$</div>
+          <span class="font-semibold text-sm sm:text-base whitespace-nowrap">SpendNote</span>
+        </div>
+
+        <nav class="flex items-center bg-slate-900/80 p-1 rounded-xl border border-white/5 shrink-0">
+          <button id="nav-log" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap">Log</button>
+          <button id="nav-dashboard" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap">Dashboard</button>
+        </nav>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="open-settings" title="Settings" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button id="sign-out-btn" title="Sign out" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"/></svg>
+            <span class="hidden sm:inline">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGE 1: LOG (BOTTOM-ANCHORED GEMINI COMPOSER) -->
+    <main id="view-log" class="flex-1 flex flex-col max-w-3xl w-full mx-auto px-4 pt-6 pb-4">
+      <div class="text-center mb-4">
+        <p id="greeting-sub" class="text-[11px] uppercase tracking-[0.2em] text-indigo-400 font-semibold mb-1">Welcome back</p>
+        <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">What did you spend on?</h2>
+      </div>
+
+      <!-- Inline session feed -->
+      <div id="session-feed" class="flex-1 overflow-y-auto space-y-2.5 pb-4"></div>
+
+      <!-- Bottom composer -->
+      <div class="sticky bottom-0 pt-2 pb-2 bg-gradient-to-t from-[#0b0e14] via-[#0b0e14] to-transparent">
+        <div class="flex flex-wrap justify-center gap-2 mb-3">
+          <button class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"3500 on lunch and 1200 for keke"</button>
+          <button class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"bought 15k groceries yesterday"</button>
+          <button class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"netflix 7000"</button>
+        </div>
+
+        <form id="expense-form" class="card rounded-3xl p-2 pl-4 flex items-end gap-2 shadow-2xl border-white/10 focus-within:border-indigo-500/60 transition">
+          <textarea id="expense-input" rows="1" placeholder="Write what you spent on, easily..." class="flex-1 bg-transparent text-sm sm:text-base text-white placeholder-slate-500 outline-none resize-none py-2.5 max-h-32"></textarea>
+          <button id="send-btn" type="submit" aria-label="Log expense" class="w-10 h-10 rounded-full bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white flex items-center justify-center shrink-0 transition mb-0.5">
+            <svg id="send-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+            <svg id="send-spinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
+          </button>
+        </form>
+        <p id="parse-status" class="text-[11px] text-slate-500 text-center mt-2 h-4"></p>
+      </div>
+    </main>
+
+    <!-- PAGE 2: DASHBOARD -->
+    <main id="view-dashboard" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
+      <!-- Summary Banner -->
+      <div class="card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs text-slate-400 mb-1">Total Spent This Month</p>
+          <h2 id="dash-month-total" class="text-3xl font-bold tracking-tight">₦0</h2>
+          <p id="dash-stats" class="text-xs text-slate-400 mt-1">0 entries</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="currency-select" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none">
+            <option value="NGN">₦ NGN</option>
+            <option value="USD">$ USD</option>
+            <option value="GBP">£ GBP</option>
+          </select>
+          <button id="export-csv-btn" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20 text-xs font-medium transition">Export CSV</button>
+          <button id="clear-all-btn" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition">Clear All</button>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="card rounded-3xl p-5">
+          <h3 class="text-sm font-semibold mb-4">Spending by Category</h3>
+          <div class="h-56 relative flex items-center justify-center">
+            <canvas id="doughnut-chart"></canvas>
+          </div>
+        </div>
+        <div class="card rounded-3xl p-5">
+          <h3 class="text-sm font-semibold mb-4">Category Totals</h3>
+          <div class="h-56 relative">
+            <canvas id="bar-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Breakdown -->
+      <div class="card rounded-3xl p-5">
+        <h3 class="text-sm font-semibold mb-3">Breakdown</h3>
+        <div id="category-breakdown" class="space-y-2.5 text-sm"></div>
+      </div>
+
+      <!-- Recent Expenses -->
+      <div class="card rounded-3xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold">Recent Expenses</h3>
+          <span id="entry-count-badge" class="text-xs text-slate-400">0 items</span>
+        </div>
+        <div id="expense-list" class="space-y-2"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- SETTINGS MODAL (Optional BYOK) -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-base">Settings</h3>
+        <button id="close-settings" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-300 font-medium mb-1">Optional: Your own Gemini API key</label>
+        <p class="text-[11px] text-slate-400 mb-2">Leave blank to use SpendNote's built-in AI proxy automatically.</p>
+        <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
+      </div>
+      <div class="flex gap-2 justify-end">
+        <button id="save-settings" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM CLEAR MODAL -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card w-full max-w-xs rounded-3xl p-5 space-y-4 text-center">
+      <h3 class="font-semibold text-base">Clear all expenses?</h3>
+      <p class="text-xs text-slate-400">This deletes all logged entries for your account in this browser.</p>
+      <div class="flex gap-2">
+        <button id="cancel-clear" class="flex-1 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium">Cancel</button>
+        <button id="confirm-clear" class="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SYMBOLS = { NGN: "₦", USD: "$", GBP: "£" };
+    const CAT_COLORS = {
+      Food: "#10b981",
+      Transport: "#38bdf8",
+      Bills: "#f59e0b",
+      Shopping: "#a855f7",
+      Health: "#f43f5e",
+      Fun: "#ec4899",
+      Other: "#64748b",
+    };
+
+    let currentUser = null;
+    let authMode = "login";
+    let doughnutChart = null;
+    let barChart = null;
+
+    const getUsers = () => JSON.parse(localStorage.getItem("sn_users") || "{}");
+    const saveUsers = (u) => localStorage.setItem("sn_users", JSON.stringify(u));
+    const userKey = (suffix) => `sn_${currentUser.email}_${suffix}`;
+    const getExpenses = () => JSON.parse(localStorage.getItem(userKey("expenses")) || "[]");
+    const saveExpenses = (arr) => localStorage.setItem(userKey("expenses"), JSON.stringify(arr));
+    const getCurrency = () => localStorage.getItem(userKey("currency")) || "NGN";
+    const saveCurrency = (c) => localStorage.setItem(userKey("currency"), c);
+    const getByok = () => localStorage.getItem(userKey("byok")) || "";
+    const saveByok = (k) => localStorage.setItem(userKey("byok"), k);
+
+    const fmt = (n, cur = getCurrency()) => `${SYMBOLS[cur] || ""}${Number(n || 0).toLocaleString()}`;
+    const todayStr = () => new Date().toISOString().split("T")[0];
+
+    // --- AUTH ---
+    const authScreen = document.getElementById("auth-screen");
+    const appScreen = document.getElementById("app-screen");
+    const authTabLogin = document.getElementById("auth-tab-login");
+    const authTabSignup = document.getElementById("auth-tab-signup");
+    const authNameWrap = document.getElementById("auth-name-wrap");
+    const authSubmit = document.getElementById("auth-submit");
+    const authError = document.getElementById("auth-error");
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authError.classList.add("hidden");
+      if (mode === "signup") {
+        authTabSignup.className = "flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300";
+        authTabLogin.className = "flex-1 py-2 text-xs font-medium rounded-lg text-slate-400";
+        authNameWrap.classList.remove("hidden");
+        authSubmit.textContent = "Create Account";
+      } else {
+        authTabLogin.className = "flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300";
+        authTabSignup.className = "flex-1 py-2 text-xs font-medium rounded-lg text-slate-400";
+        authNameWrap.classList.add("hidden");
+        authSubmit.textContent = "Sign In";
+      }
+    }
+
+    authTabLogin.onclick = () => setAuthMode("login");
+    authTabSignup.onclick = () => setAuthMode("signup");
+
+    document.getElementById("auth-form").onsubmit = (e) => {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim().toLowerCase();
+      const password = document.getElementById("auth-password").value;
+      const name = document.getElementById("auth-name").value.trim() || email.split("@")[0];
+      const users = getUsers();
+
+      if (authMode === "signup") {
+        if (users[email]) {
+          authError.textContent = "An account with this email already exists.";
+          authError.classList.remove("hidden");
+          return;
+        }
+        users[email] = { name, password };
+        saveUsers(users);
+        currentUser = { email, name };
+      } else {
+        if (!users[email] || users[email].password !== password) {
+          authError.textContent = "Incorrect email or password.";
+          authError.classList.remove("hidden");
+          return;
+        }
+        currentUser = { email, name: users[email].name };
+      }
+      localStorage.setItem("sn_session", JSON.stringify(currentUser));
+      bootApp();
+    };
+
+    document.getElementById("sign-out-btn").onclick = () => {
+      localStorage.removeItem("sn_session");
+      currentUser = null;
+      appScreen.classList.add("hidden");
+      authScreen.classList.remove("hidden");
+    };
+
+    // --- NAVIGATION ---
+    const viewLog = document.getElementById("view-log");
+    const viewDash = document.getElementById("view-dashboard");
+    const navLog = document.getElementById("nav-log");
+    const navDash = document.getElementById("nav-dashboard");
+
+    function showTab(tab) {
+      if (tab === "log") {
+        viewLog.classList.remove("hidden");
+        viewDash.classList.add("hidden");
+        navLog.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap";
+        navDash.className = "px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap";
+      } else {
+        viewLog.classList.add("hidden");
+        viewDash.classList.remove("hidden");
+        navDash.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap";
+        nav
