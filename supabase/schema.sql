@@ -49,6 +49,17 @@ create table if not exists public.budgets (
   updated_at timestamptz not null default now()
 );
 
+-- ------------------------------------------------------------ API privileges
+-- Tables created via raw SQL receive NO privileges by default, and projects
+-- created without "Grant API access to new tables automatically" need this
+-- explicitly. Grant only the signed-in (authenticated) role; the anon role
+-- gets nothing because all data access requires sign-in. Row Level Security
+-- below then restricts every row to its owner.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete
+  on public.profiles, public.expenses, public.budgets
+  to authenticated;
+
 -- ------------------------------------------------------- updated_at trigger
 create or replace function public.set_updated_at()
 returns trigger

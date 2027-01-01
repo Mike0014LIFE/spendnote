@@ -827,7 +827,8 @@
       try {
         if (!supabaseClient) throw new Error("Cloud sign-in is unavailable right now \u2014 you can continue as Guest.");
         if (authMode === "signup") {
-          const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { display_name: name } } });
+          const emailRedirectTo = (typeof window !== "undefined" && window.location?.origin) ? window.location.origin : undefined;
+          const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo } });
           if (error) throw error;
           if (!data.session) {
             authError.textContent = "Account created \u2014 please check your email to confirm your address, then sign in.";
