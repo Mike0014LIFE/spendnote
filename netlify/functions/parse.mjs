@@ -10,6 +10,13 @@ function getEnv(name) {
   }
 }
 
+function jsonResponse(status, payload) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 function isValidDateStr(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s || "")) return false;
   const [y, m, d] = s.split("-").map(Number);
@@ -33,48 +40,71 @@ function sanitizeItems(rawItems, fallbackDate, fallbackCurrency = "NGN") {
     .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
 }
 
+// Phase 2: the server's GEMINI_API_KEY is only available to signed-in
+// Supabase users. We verify the caller's access token against Supabase Auth
+// (GET /auth/v1/user) using the public publishable/anon key — no secret
+// service key is needed or stored here. Callers with their own Gemini key
+// (BYOK) skip this check entirely.
+async function verifySupabaseUser(req) {
+  const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token) return null;
+
+  const supabaseUrl = String(getEnv("SUPABASE_URL") || "").replace(/\/+$/, "");
+  const supabaseKey = String(
+    getEnv("SUPABASE_ANON_KEY") || getEnv("SUPABASE_PUBLISHABLE_KEY") || ""
+  ).trim();
+  if (!supabaseUrl || !supabaseKey) return null;
+
+  try {
+    const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const user = await res.json();
+    return user?.id ? user : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async (req) => {
   if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
-      status: 405,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(405, { error: "Method Not Allowed" });
   }
 
   let body;
   try {
     body = await req.json();
   } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(400, { error: "Invalid JSON body" });
   }
 
   const text = String(body.text || "").trim();
   const currency = VALID_CURRENCIES.includes(body.currency) ? body.currency : "NGN";
   const today = isValidDateStr(body.today) ? body.today : new Date().toISOString().split("T")[0];
-  const apiKey = String(body.apiKey || getEnv("GEMINI_API_KEY") || "").trim();
+  const clientApiKey = String(body.apiKey || "").trim();
 
   if (!text) {
-    return new Response(JSON.stringify({ error: "Missing expense text" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(400, { error: "Missing expense text" });
   }
 
   if (text.length > 2000) {
-    return new Response(JSON.stringify({ error: "Expense text is too long" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(400, { error: "Expense text is too long" });
   }
 
+  let apiKey = clientApiKey;
   if (!apiKey) {
-    return new Response(JSON.stringify({ error: "Missing GEMINI_API_KEY in Netlify environment variables" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    const user = await verifySupabaseUser(req);
+    if (!user) {
+      return jsonResponse(401, {
+        error: "Sign in to use SpendNote AI parsing, or add your own Gemini key in Profile.",
+      });
+    }
+    apiKey = String(getEnv("GEMINI_API_KEY") || "").trim();
+    if (!apiKey) {
+      return jsonResponse(500, { error: "Missing GEMINI_API_KEY in Netlify environment variables" });
+    }
   }
 
   const model = getEnv("GEMINI_MODEL") || "gemini-3.5-flash-lite";
@@ -101,10 +131,7 @@ Return ONLY a JSON array of objects with exact keys: date (YYYY-MM-DD), item (sh
     const data = await res.json();
 
     if (!res.ok) {
-      return new Response(JSON.stringify({ error: data?.error?.message || "Gemini API error" }), {
-        status: res.status,
-        headers: { "Content-Type": "application/json" },
-      });
+      return jsonResponse(res.status, { error: data?.error?.message || "Gemini API error" });
     }
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
@@ -112,14 +139,8 @@ Return ONLY a JSON array of objects with exact keys: date (YYYY-MM-DD), item (sh
     const parsed = JSON.parse(cleaned);
     const items = sanitizeItems(Array.isArray(parsed) ? parsed : [parsed], today, currency);
 
-    return new Response(JSON.stringify({ items }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(200, { items });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message || "Failed to parse expense" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(500, { error: err.message || "Failed to parse expense" });
   }
 };
