@@ -2,7 +2,12 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="description" content="SpendNote — document what you spent in natural language and see it analysed." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <title>SpendNote — Natural-Language Expense Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -67,11 +72,6 @@
           <span class="font-semibold text-sm sm:text-base whitespace-nowrap">SpendNote</span>
         </div>
 
-        <nav class="flex items-center bg-slate-900/80 p-1 rounded-xl border border-white/5 shrink-0">
-          <button id="nav-log" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap">Log</button>
-          <button id="nav-dashboard" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap">Dashboard</button>
-        </nav>
-
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="open-settings" type="button" title="Settings" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -88,9 +88,10 @@
       <div class="text-center mb-4">
         <p id="greeting-sub" class="text-[11px] uppercase tracking-[0.2em] text-indigo-400 font-semibold mb-1">Welcome back</p>
         <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">What did you spend on?</h2>
+        <p id="today-summary" class="text-xs text-slate-400 mt-1.5">Nothing logged today yet — type your first expense below.</p>
       </div>
       <div id="session-feed" class="flex-1 overflow-y-auto space-y-2.5 pb-4"></div>
-      <div class="sticky bottom-0 pt-2 pb-2 bg-gradient-to-t from-[#0b0e14] via-[#0b0e14] to-transparent">
+      <div class="sticky bottom-24 pt-2 pb-2 bg-gradient-to-t from-[#0b0e14] via-[#0b0e14] to-transparent">
         <div class="flex flex-wrap justify-center gap-2 mb-3">
           <button type="button" class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"3500 on lunch and 1200 for keke"</button>
           <button type="button" class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"bought 15k groceries yesterday"</button>
@@ -98,6 +99,9 @@
         </div>
         <form id="expense-form" class="card rounded-3xl p-2 pl-4 flex items-end gap-2 shadow-2xl border-white/10 focus-within:border-indigo-500/60 transition">
           <textarea id="expense-input" rows="1" placeholder="Write what you spent on, easily..." class="flex-1 bg-transparent text-sm sm:text-base text-white placeholder-slate-500 outline-none resize-none py-2.5 max-h-32"></textarea>
+          <button id="voice-btn" type="button" aria-label="Voice input" title="Voice input" class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 text-slate-300 flex items-center justify-center shrink-0 transition mb-0.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path stroke-linecap="round" d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
           <button id="send-btn" type="submit" aria-label="Log expense" class="w-10 h-10 rounded-full bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white flex items-center justify-center shrink-0 transition mb-0.5">
             <svg id="send-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
             <svg id="send-spinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>
@@ -107,12 +111,50 @@
       </div>
     </main>
 
-    <main id="view-dashboard" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
+    <main id="view-calendar" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 pt-6 pb-28 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <button id="cal-prev" type="button" aria-label="Previous month" class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 text-slate-200 flex items-center justify-center transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="text-center min-w-0">
+          <h2 id="cal-title" class="text-xl font-bold tracking-tight truncate">This month</h2>
+          <p id="cal-subtitle" class="text-[11px] text-slate-400 mt-0.5">Tap a day to see its expenses</p>
+        </div>
+        <button id="cal-next" type="button" aria-label="Next month" class="w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 text-slate-200 flex items-center justify-center transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+      <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div id="cal-grid" class="grid grid-cols-7 gap-1.5"></div>
+      <div id="cal-day-panel" class="card rounded-3xl p-5 hidden">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 id="cal-day-title" class="font-semibold truncate">Day</h3>
+            <p id="cal-day-total" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <button id="cal-day-add" type="button" class="px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/20 text-xs font-medium transition shrink-0">+ Add expense</button>
+        </div>
+        <div id="cal-day-list" class="space-y-2 mt-3"></div>
+      </div>
+    </main>
+
+    <main id="view-dashboard" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 pt-6 pb-28 space-y-5">
       <div class="card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p id="dash-scope-label" class="text-xs text-slate-400 mb-1">Total Spent This Month</p>
           <h2 id="dash-month-total" class="text-3xl font-bold tracking-tight">₦0</h2>
           <p id="dash-stats" class="text-xs text-slate-400 mt-1">0 entries</p>
+          <p id="budget-line" class="text-xs text-slate-300 mt-2 hidden"></p>
+          <div id="budget-progress-wrap" class="hidden mt-2 w-full max-w-xs">
+            <div class="h-2 bg-white/10 rounded-full overflow-hidden"><div id="budget-bar" class="h-full rounded-full transition-all" style="width:0%;background:#10b981"></div></div>
+          </div>
+          <button id="budget-toggle" type="button" class="text-[11px] text-indigo-300 hover:text-indigo-200 mt-2 transition">Set monthly budget</button>
+          <div id="budget-form" class="hidden mt-2 flex items-center gap-2">
+            <input id="budget-input" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 150000" aria-label="Monthly budget amount" class="w-36 bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
+            <button id="budget-save" type="button" class="px-3 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition">Save</button>
+          </div>
         </div>
         <div class="flex flex-wrap items-start gap-2">
           <input id="month-select" type="month" aria-label="Month" class="bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none [color-scheme:dark]" />
@@ -135,6 +177,7 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="card rounded-3xl p-5">
           <h3 class="text-sm font-semibold mb-4">Spending by Category</h3>
+          <div id="doughnut-legend" class="flex flex-wrap justify-center gap-1.5 mb-3"></div>
           <div class="h-56 relative flex items-center justify-center"><canvas id="doughnut-chart"></canvas><p id="doughnut-empty" class="hidden text-xs text-slate-500">No expenses logged this month.</p></div>
         </div>
         <div class="card rounded-3xl p-5">
@@ -153,9 +196,98 @@
           <h3 class="text-sm font-semibold">Recent Expenses</h3>
           <span id="entry-count-badge" class="text-xs text-slate-400">0 items</span>
         </div>
+        <input id="expense-search" type="search" placeholder="Search this month's expenses…" aria-label="Search expenses" class="w-full bg-slate-900/80 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 mb-3" />
         <div id="expense-list" class="space-y-2"></div>
       </div>
     </main>
+  </div>
+
+  <!-- QUICK ADD -->
+  <div id="quick-add-wrap" class="hidden fixed right-4 z-40 flex flex-col items-end gap-2" style="bottom: calc(92px + env(safe-area-inset-bottom));">
+    <div id="quick-menu" class="hidden card rounded-2xl p-1.5 w-64 shadow-2xl border border-white/10">
+      <button type="button" data-quick="type" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-sm text-slate-200 transition">
+        <svg class="w-5 h-5 text-indigo-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3zM13.5 6.5l3 3"/></svg>
+        Type expense
+      </button>
+      <button type="button" data-quick="voice" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-sm text-slate-200 transition">
+        <svg class="w-5 h-5 text-emerald-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path stroke-linecap="round" d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        Voice expense
+      </button>
+      <button type="button" data-quick="manual" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-sm text-slate-200 transition">
+        <svg class="w-5 h-5 text-sky-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path stroke-linecap="round" d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg>
+        Add manually
+      </button>
+      <button type="button" data-quick="receipt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 text-left text-sm text-slate-200 transition">
+        <svg class="w-5 h-5 text-amber-300 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21zM9 8h6M9 12h6"/></svg>
+        Receipt / screenshot
+        <span class="ml-auto text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/20">Phase 2</span>
+      </button>
+    </div>
+    <button id="quick-add-btn" type="button" aria-label="Quick add expense" aria-expanded="false" class="w-14 h-14 rounded-full bg-indigo-500 hover:bg-indigo-400 text-white text-3xl leading-none shadow-2xl flex items-center justify-center transition">+</button>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav id="bottom-nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-[#0d1119]/95 backdrop-blur-md border-t border-white/5" style="padding-bottom: env(safe-area-inset-bottom);">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 px-2 py-2">
+      <button type="button" data-tab="log" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-indigo-300 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3zM13.5 6.5l3 3"/></svg>
+        <span class="text-[10px] font-medium">Log</span>
+      </button>
+      <button type="button" data-tab="calendar" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path stroke-linecap="round" d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span class="text-[10px] font-medium">Calendar</span>
+      </button>
+      <button type="button" data-tab="dashboard" class="nav-btn flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" d="M5 20V10M12 20V4M19 20v-7"/></svg>
+        <span class="text-[10px] font-medium">Dashboard</span>
+      </button>
+      <button id="bottom-settings-btn" type="button" class="flex flex-col items-center gap-1 py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="text-[10px] font-medium">Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MANUAL ADD MODAL -->
+  <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="manual-form" class="card w-full max-w-sm rounded-3xl p-5 space-y-3">
+      <h3 class="font-semibold text-base">Add expense manually</h3>
+      <div>
+        <label for="manual-item" class="block text-xs text-slate-300 font-medium mb-1">Item</label>
+        <input id="manual-item" type="text" placeholder="e.g. Lunch" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="manual-amount" class="block text-xs text-slate-300 font-medium mb-1">Amount</label>
+          <input id="manual-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="0" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label for="manual-currency" class="block text-xs text-slate-300 font-medium mb-1">Currency</label>
+          <select id="manual-currency" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+            <option value="NGN">₦ NGN</option>
+            <option value="USD">$ USD</option>
+            <option value="GBP">£ GBP</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label for="manual-category" class="block text-xs text-slate-300 font-medium mb-1">Category</label>
+          <select id="manual-category" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-500">
+            <option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Health</option><option>Fun</option><option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label for="manual-date" class="block text-xs text-slate-300 font-medium mb-1">Date</label>
+          <input id="manual-date" type="date" class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-500 [color-scheme:dark]" />
+        </div>
+      </div>
+      <p id="manual-error" class="text-xs text-rose-400 hidden"></p>
+      <div class="flex gap-2 justify-end pt-1">
+        <button id="manual-cancel" type="button" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-sm font-medium transition">Cancel</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Add expense</button>
+      </div>
+    </form>
   </div>
 
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -169,7 +301,8 @@
         <p class="text-[11px] text-slate-400 mb-2">Leave blank to use SpendNote's built-in AI proxy automatically.</p>
         <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
       </div>
-      <div class="flex gap-2 justify-end">
+      <div class="flex gap-2 justify-between items-center">
+        <button id="settings-signout" type="button" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition">Sign out</button>
         <button id="save-settings" type="button" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Save</button>
       </div>
     </div>
@@ -191,10 +324,24 @@
     const CAT_COLORS = { Food: "#10b981", Transport: "#38bdf8", Bills: "#f59e0b", Shopping: "#a855f7", Health: "#f43f5e", Fun: "#ec4899", Other: "#64748b" };
     let currentUser = null, authMode = "login", doughnutChart = null, barChart = null, selectedMonth = null;
     let exchangeRates = null, exchangeRatesAt = 0, ratesPromise = null;
+    let calCursor = null, calSelectedDay = null, expenseSearchQuery = "", recognition = null;
     const VALID_CATEGORIES = Object.keys(CAT_COLORS);
     const FX_API_URL = "https://open.er-api.com/v6/latest/NGN";
     const FX_CACHE_MS = 60 * 60 * 1000;
     const expenseCurrency = (e) => (SYMBOLS[e?.currency] ? e.currency : "NGN");
+    const CATEGORY_ICON_PATHS = {
+      Food: '<path stroke-linecap="round" stroke-linejoin="round" d="M4 12h16a8 8 0 0 1-16 0zM9 8c0-2 3-2 3-4M13 8c0-2 3-2 3-4"/>',
+      Transport: '<path stroke-linejoin="round" d="M3 7h11v8H3zM14 10h4l3 3v2h-7z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path stroke-linecap="round" d="M5 15v2.5M19 15v2.5"/>',
+      Bills: '<path stroke-linejoin="round" d="M13 2L4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/>',
+      Shopping: '<path stroke-linejoin="round" d="M6 7h12l1 14H5L6 7z"/><path stroke-linecap="round" d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+      Health: '<path stroke-linejoin="round" d="M12 20.5S4 15.8 4 10.8A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.8c0 5-8 9.7-8 9.7z"/>',
+      Fun: '<path stroke-linejoin="round" d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z"/>',
+      Other: '<path stroke-linejoin="round" d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.2"/>'
+    };
+    const categoryIcon = (cat, cls = "w-5 h-5") => `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">${CATEGORY_ICON_PATHS[cat] || CATEGORY_ICON_PATHS.Other}</svg>`;
+    const greetingForHour = (h = new Date().getHours()) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
+    const getBudget = () => { try { return JSON.parse(safeStorage.get(userKey("budget")) || "null"); } catch { return null; } };
+    const saveBudget = (b) => safeStorage.set(userKey("budget"), JSON.stringify(b));
 
     const safeStorage = {
       get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -377,35 +524,42 @@
       bootApp();
     };
 
-    document.getElementById("sign-out-btn").onclick = () => {
+    function doSignOut() {
       safeStorage.remove("sn_session");
       currentUser = null;
+      document.getElementById("settings-modal").classList.add("hidden");
+      document.getElementById("bottom-nav").classList.add("hidden");
+      const quickWrap = document.getElementById("quick-add-wrap");
+      if (quickWrap) { quickWrap.classList.add("hidden"); quickWrap.classList.remove("flex"); }
       appScreen.classList.add("hidden");
       authScreen.classList.remove("hidden");
-    };
+    }
+    document.getElementById("sign-out-btn").onclick = doSignOut;
+    document.getElementById("settings-signout").onclick = doSignOut;
 
     const viewLog = document.getElementById("view-log");
+    const viewCalendar = document.getElementById("view-calendar");
     const viewDash = document.getElementById("view-dashboard");
-    const navLog = document.getElementById("nav-log");
-    const navDash = document.getElementById("nav-dashboard");
 
     function showTab(tab) {
-      if (tab === "log") {
-        viewLog.classList.remove("hidden");
-        viewDash.classList.add("hidden");
-        navLog.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap";
-        navDash.className = "px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap";
-      } else {
-        viewLog.classList.add("hidden");
-        viewDash.classList.remove("hidden");
-        navDash.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap";
-        navLog.className = "px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap";
-        renderDashboard();
+      const views = { log: viewLog, calendar: viewCalendar, dashboard: viewDash };
+      Object.entries(views).forEach(([name, el]) => { if (el) el.classList.toggle("hidden", name !== tab); });
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle("text-indigo-300", active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+      const quickWrap = document.getElementById("quick-add-wrap");
+      if (quickWrap) {
+        const showFab = tab !== "log";
+        quickWrap.classList.toggle("hidden", !showFab);
+        quickWrap.classList.toggle("flex", showFab);
       }
+      if (tab === "dashboard") renderDashboard();
+      if (tab === "calendar") renderCalendar();
     }
 
-    navLog.onclick = () => showTab("log");
-    navDash.onclick = () => showTab("dashboard");
+    document.querySelectorAll(".nav-btn").forEach((btn) => { btn.onclick = () => showTab(btn.dataset.tab); });
 
     function guessCategory(text) {
       const t = text.toLowerCase();
@@ -503,6 +657,7 @@
     });
 
     function appendToFeed(items) {
+      if (items?.length) { const emptyEl = sessionFeed.querySelector?.("[data-empty-feed]"); if (emptyEl) emptyEl.remove(); }
       items.forEach((it) => {
         const color = CAT_COLORS[it.category] || CAT_COLORS.Other;
         const el = document.createElement("div");
@@ -513,10 +668,52 @@
       sessionFeed.scrollTop = sessionFeed.scrollHeight;
     }
 
-    function refreshFeed() {
-      sessionFeed.innerHTML = "";
-      appendToFeed(getExpenses().slice(0, 30).reverse());
+    function updateTodaySummary() {
+      const el = document.getElementById("today-summary");
+      if (!el) return;
+      const cur = getCurrency();
+      const todays = getExpenses().filter((e) => e.date === todayStr());
+      if (!todays.length) { el.textContent = "Nothing logged today yet — type your first expense below."; return; }
+      const total = todays.reduce((sum, e) => sum + convertAmount(e.amount, expenseCurrency(e), cur), 0);
+      el.textContent = `Today so far: ${fmt(total, cur)} · ${todays.length} entr${todays.length === 1 ? "y" : "ies"}`;
     }
+
+    function addExpenses(items) {
+      const stamped = sanitizeItems(items).map((it) => ({ id: Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency }));
+      if (!stamped.length) return [];
+      saveExpenses([...stamped, ...getExpenses()]);
+      appendToFeed(stamped);
+      updateTodaySummary();
+      return stamped;
+    }
+
+    function loadSampleExpenses() {
+      const yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const twoDaysAgoDate = new Date(); twoDaysAgoDate.setDate(twoDaysAgoDate.getDate() - 2);
+      return addExpenses([
+        { date: todayStr(), item: "Lunch", amount: 3500, category: "Food", currency: "NGN" },
+        { date: todayStr(), item: "Keke to office", amount: 1200, category: "Transport", currency: "NGN" },
+        { date: localISODate(yesterdayDate), item: "Groceries", amount: 15000, category: "Food", currency: "NGN" },
+        { date: localISODate(yesterdayDate), item: "NEPA token", amount: 7000, category: "Bills", currency: "NGN" },
+        { date: localISODate(twoDaysAgoDate), item: "Netflix subscription", amount: 7000, category: "Bills", currency: "NGN" },
+      ]);
+    }
+
+    function refreshFeed() {
+      const expenses = getExpenses();
+      sessionFeed.innerHTML = "";
+      if (!expenses.length) {
+        const el = document.createElement("div");
+        el.setAttribute("data-empty-feed", "");
+        el.className = "border border-dashed border-white/15 rounded-3xl p-6 text-center space-y-3";
+        el.innerHTML = `<p class="font-semibold">No expenses yet</p><p class="text-xs text-slate-400 leading-relaxed">Type what you spent below — e.g. "3500 on lunch and 1200 for keke" — or load sample expenses to see how SpendNote works.</p><button type="button" data-sample-btn class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20 text-xs font-medium transition">Load sample expenses</button>`;
+        sessionFeed.appendChild(el);
+        return;
+      }
+      appendToFeed(expenses.slice(0, 30).reverse());
+    }
+
+    sessionFeed.addEventListener("click", (e) => { if (e.target.closest("[data-sample-btn]")) loadSampleExpenses(); });
 
     document.getElementById("expense-form").onsubmit = async (e) => {
       e.preventDefault();
@@ -525,13 +722,210 @@
       sendBtn.disabled = true; sendIcon.classList.add("hidden"); sendSpinner.classList.remove("hidden");
       const items = await parseExpenseText(raw);
       if (items && items.length) {
-        const stamped = sanitizeItems(items).map((it) => ({ id: Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency }));
-        saveExpenses([...stamped, ...getExpenses()]);
-        appendToFeed(stamped);
+        addExpenses(items);
         input.value = ""; input.style.height = "auto";
       }
       sendBtn.disabled = false; sendIcon.classList.remove("hidden"); sendSpinner.classList.add("hidden");
     };
+
+    function setParseStatus(msg) {
+      const el = document.getElementById("parse-status");
+      if (el) el.textContent = msg;
+    }
+
+    function startVoiceInput() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { setParseStatus("Voice input isn't supported in this browser — type your expense instead."); return; }
+      if (recognition) { try { recognition.stop(); } catch {} return; }
+      const btn = document.getElementById("voice-btn");
+      recognition = new SR();
+      recognition.lang = "en-NG";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.onresult = (ev) => {
+        let interim = "", finalText = "";
+        for (const res of ev.results) {
+          if (res.isFinal) finalText += res[0].transcript; else interim += res[0].transcript;
+        }
+        if (finalText.trim()) {
+          input.value = `${input.value} ${finalText}`.trim();
+          input.dispatchEvent(new Event("input"));
+          setParseStatus("Heard you — tap send to log it.");
+        } else if (interim.trim()) {
+          setParseStatus(`Listening… "${interim.trim()}"`);
+        }
+      };
+      recognition.onerror = (ev) => {
+        setParseStatus(ev.error === "not-allowed" || ev.error === "service-not-allowed"
+          ? "Microphone permission denied — type your expense instead."
+          : "Voice input stopped — type your expense instead.");
+      };
+      recognition.onend = () => {
+        recognition = null;
+        if (btn) { btn.classList.remove("text-rose-300", "bg-rose-500/20"); btn.classList.add("text-slate-300"); }
+      };
+      if (btn) { btn.classList.add("text-rose-300", "bg-rose-500/20"); btn.classList.remove("text-slate-300"); }
+      setParseStatus("Listening… say what you spent, e.g. “3500 on lunch”");
+      try { recognition.start(); } catch { recognition = null; setParseStatus("Voice input couldn't start — type your expense instead."); }
+    }
+    document.getElementById("voice-btn").onclick = startVoiceInput;
+
+    function shiftMonth(monthKey, delta) {
+      const [y, m] = monthKey.split("-").map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    }
+
+    function renderCalendarDayPanel() {
+      const panel = document.getElementById("cal-day-panel");
+      if (!panel) return;
+      if (!calSelectedDay || !calSelectedDay.startsWith(calCursor || "")) { panel.classList.add("hidden"); return; }
+      const cur = getCurrency();
+      const titleDate = new Date(`${calSelectedDay}T00:00:00`);
+      document.getElementById("cal-day-title").textContent = titleDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      const dayItems = getExpenses().filter((e) => e.date === calSelectedDay);
+      const total = dayItems.reduce((sum, e) => sum + convertAmount(e.amount, expenseCurrency(e), cur), 0);
+      document.getElementById("cal-day-total").textContent = dayItems.length
+        ? `${fmt(total, cur)} · ${dayItems.length} entr${dayItems.length === 1 ? "y" : "ies"}`
+        : "Nothing logged this day yet.";
+      document.getElementById("cal-day-list").innerHTML = dayItems.length
+        ? dayItems.map((e) => {
+            const color = CAT_COLORS[e.category] || CAT_COLORS.Other;
+            return `<div class="flex items-center gap-3 bg-white/[0.03] rounded-2xl px-3.5 py-2.5"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(e.category)}</span><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(e.category)}</p></div><span class="text-sm font-semibold shrink-0">${fmt(e.amount, cur, expenseCurrency(e))}</span></div>`;
+          }).join("")
+        : `<p class="text-xs text-slate-500">Tap “Add expense” to log something for this day.</p>`;
+      panel.classList.remove("hidden");
+    }
+
+    function renderCalendar() {
+      if (!calCursor) calCursor = todayStr().slice(0, 7);
+      const expenses = getExpenses(), cur = getCurrency();
+      const [y, m] = calCursor.split("-").map(Number);
+      const titleDate = new Date(y, m - 1, 2);
+      const monthLabel = titleDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      document.getElementById("cal-title").textContent = monthLabel;
+      const byDate = {};
+      expenses.filter((e) => (e.date || "").startsWith(calCursor)).forEach((e) => {
+        if (!byDate[e.date]) byDate[e.date] = { total: 0, count: 0 };
+        byDate[e.date].total += convertAmount(e.amount, expenseCurrency(e), cur);
+        byDate[e.date].count++;
+      });
+      const maxTotal = Math.max(0, ...Object.values(byDate).map((v) => v.total));
+      const firstWeekday = new Date(y, m - 1, 1).getDay();
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const today = todayStr();
+      let cells = "";
+      for (let i = 0; i < firstWeekday; i++) cells += `<div></div>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${calCursor}-${pad2(day)}`;
+        const info = byDate[dateStr];
+        const alpha = info && maxTotal > 0 ? 0.08 + 0.42 * (info.total / maxTotal) : 0.03;
+        cells += `<button type="button" data-cal-date="${dateStr}" aria-label="${escapeHtml(dateStr)}" class="rounded-2xl p-2 text-left border transition min-h-[68px] ${dateStr === today ? "border-indigo-400" : "border-white/5"} ${dateStr === calSelectedDay ? "ring-2 ring-emerald-400" : ""}" style="background:rgba(16,185,129,${alpha.toFixed(2)})"><span class="block text-xs font-semibold ${info ? "text-white" : "text-slate-400"}">${day}</span>${info ? `<span class="block text-[10px] text-emerald-200 mt-1 leading-tight">${fmt(info.total, cur)}<br>${info.count} item${info.count === 1 ? "" : "s"}</span>` : ""}</button>`;
+      }
+      const grid = document.getElementById("cal-grid");
+      if (grid) grid.innerHTML = cells;
+      const monthTotal = Object.values(byDate).reduce((sum, v) => sum + v.total, 0);
+      const subtitle = document.getElementById("cal-subtitle");
+      if (subtitle) subtitle.textContent = Object.keys(byDate).length ? `${fmt(monthTotal, cur)} spent in ${monthLabel} · tap a day` : "Tap a day to see its expenses";
+      renderCalendarDayPanel();
+    }
+    document.getElementById("cal-prev").onclick = () => { calCursor = shiftMonth(calCursor || todayStr().slice(0, 7), -1); calSelectedDay = null; renderCalendar(); };
+    document.getElementById("cal-next").onclick = () => { calCursor = shiftMonth(calCursor || todayStr().slice(0, 7), 1); calSelectedDay = null; renderCalendar(); };
+    document.getElementById("cal-grid").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cal-date]");
+      if (!btn) return;
+      calSelectedDay = btn.dataset.calDate;
+      renderCalendar();
+    });
+    document.getElementById("cal-day-add").onclick = () => { if (calSelectedDay) openManualModal(calSelectedDay); };
+
+    function openManualModal(dateStr) {
+      const modal = document.getElementById("manual-modal");
+      document.getElementById("manual-date").value = dateStr || todayStr();
+      document.getElementById("manual-currency").value = SYMBOLS[getCurrency()] ? getCurrency() : "NGN";
+      document.getElementById("manual-error").classList.add("hidden");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      setTimeout(() => document.getElementById("manual-item")?.focus(), 0);
+    }
+    function closeManualModal() {
+      const modal = document.getElementById("manual-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+    function showManualError(msg) {
+      const el = document.getElementById("manual-error");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    document.getElementById("manual-cancel").onclick = closeManualModal;
+    document.getElementById("manual-modal").onclick = (e) => { if (e.target.id === "manual-modal") closeManualModal(); };
+    document.getElementById("manual-form").onsubmit = (e) => {
+      e.preventDefault();
+      const item = document.getElementById("manual-item").value.trim();
+      const amount = Number(document.getElementById("manual-amount").value);
+      const category = document.getElementById("manual-category").value;
+      const date = document.getElementById("manual-date").value;
+      const currency = document.getElementById("manual-currency").value;
+      if (!item) return showManualError("Please enter what you spent on.");
+      if (!Number.isFinite(amount) || amount <= 0) return showManualError("Please enter an amount greater than 0.");
+      if (!isValidDateStr(date)) return showManualError("Please pick a valid date.");
+      const added = addExpenses([{ date, item, amount, category, currency }]);
+      if (!added.length) return showManualError("Could not add that expense — check the details and try again.");
+      closeManualModal();
+      showTab("log");
+      setParseStatus("Added manually.");
+      document.getElementById("manual-item").value = "";
+      document.getElementById("manual-amount").value = "";
+    };
+
+    let quickOpen = false;
+    function setQuickMenu(open) {
+      document.getElementById("quick-menu").classList.toggle("hidden", !open);
+      const btn = document.getElementById("quick-add-btn");
+      btn.textContent = open ? "×" : "+";
+      btn.setAttribute("aria-expanded", String(open));
+    }
+    document.getElementById("quick-add-btn").onclick = (e) => { e.stopPropagation(); quickOpen = !quickOpen; setQuickMenu(quickOpen); };
+    document.addEventListener("click", (e) => { if (quickOpen && !e.target.closest?.("#quick-add-wrap")) { quickOpen = false; setQuickMenu(false); } });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && quickOpen) { quickOpen = false; setQuickMenu(false); } });
+    document.querySelectorAll("[data-quick]").forEach((btn) => {
+      btn.onclick = () => {
+        const action = btn.dataset.quick;
+        quickOpen = false;
+        setQuickMenu(false);
+        if (action === "type") { showTab("log"); input.focus(); }
+        else if (action === "voice") { showTab("log"); startVoiceInput(); }
+        else if (action === "manual") { openManualModal(); }
+        else if (action === "receipt") { showTab("log"); setParseStatus("Receipt & screenshot import arrives with cloud sync in Phase 2 — type or dictate for now."); input.focus(); }
+      };
+    });
+
+    const expenseSearchEl = document.getElementById("expense-search");
+    if (expenseSearchEl) expenseSearchEl.addEventListener("input", (e) => { expenseSearchQuery = e.target.value; renderDashboard(); });
+
+    function saveBudgetFromInput() {
+      const amount = Number(document.getElementById("budget-input").value);
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      saveBudget({ amount, currency: getCurrency() });
+      const form = document.getElementById("budget-form");
+      form.classList.add("hidden");
+      form.classList.remove("flex");
+      renderDashboard();
+    }
+    document.getElementById("budget-toggle").onclick = () => {
+      const form = document.getElementById("budget-form");
+      const opening = form.classList.contains("hidden");
+      form.classList.toggle("hidden", !opening);
+      form.classList.toggle("flex", opening);
+      if (opening) {
+        const existing = getBudget();
+        document.getElementById("budget-input").value = existing?.amount ?? "";
+        document.getElementById("budget-input").focus();
+      }
+    };
+    document.getElementById("budget-save").onclick = saveBudgetFromInput;
+    document.getElementById("budget-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveBudgetFromInput(); } });
 
     function renderDashboard() {
       const expenses = getExpenses(), cur = getCurrency();
@@ -545,10 +939,29 @@
       const monthTotal = monthItems.reduce((s, e) => s + convertAmount(e.amount, expenseCurrency(e), cur), 0);
       document.getElementById("dash-month-total").textContent = fmt(monthTotal, cur);
       document.getElementById("dash-stats").textContent = `${monthItems.length} entr${monthItems.length === 1 ? "y" : "ies"} in ${monthLabel} · ${expenses.length} total`;
-      document.getElementById("entry-count-badge").textContent = `${monthItems.length} items`;
+      const searchQuery = expenseSearchQuery.trim().toLowerCase();
+      const searchedItems = searchQuery ? monthItems.filter((e) => `${e.item} ${e.category}`.toLowerCase().includes(searchQuery)) : monthItems;
+      document.getElementById("entry-count-badge").textContent = searchQuery ? `${searchedItems.length} of ${monthItems.length} items` : `${monthItems.length} items`;
 
-      const totals = {};
-      monthItems.forEach((e) => { const cat = VALID_CATEGORIES.includes(e.category) ? e.category : "Other"; totals[cat] = (totals[cat] || 0) + convertAmount(e.amount, expenseCurrency(e), cur); });
+      const existingBudget = getBudget();
+      const hasBudget = !!(existingBudget && Number(existingBudget.amount) > 0);
+      const budgetLine = document.getElementById("budget-line");
+      const budgetWrap = document.getElementById("budget-progress-wrap");
+      const budgetBar = document.getElementById("budget-bar");
+      const budgetToggle = document.getElementById("budget-toggle");
+      if (budgetLine) budgetLine.classList.toggle("hidden", !hasBudget);
+      if (budgetWrap) budgetWrap.classList.toggle("hidden", !hasBudget);
+      if (budgetToggle) budgetToggle.textContent = hasBudget ? "Edit monthly budget" : "Set monthly budget";
+      if (hasBudget && budgetBar) {
+        const budgetDisplay = convertAmount(existingBudget.amount, SYMBOLS[existingBudget.currency] ? existingBudget.currency : cur, cur);
+        const remaining = budgetDisplay - monthTotal;
+        if (budgetLine) budgetLine.textContent = remaining >= 0 ? `${fmt(remaining, cur)} left of ${fmt(budgetDisplay, cur)} budget` : `${fmt(Math.abs(remaining), cur)} over budget`;
+        budgetBar.style.width = `${budgetDisplay > 0 ? Math.min(100, (monthTotal / budgetDisplay) * 100) : 0}%`;
+        budgetBar.style.background = remaining < 0 ? "#f43f5e" : "#10b981";
+      }
+
+      const totals = {}, counts = {};
+      monthItems.forEach((e) => { const cat = VALID_CATEGORIES.includes(e.category) ? e.category : "Other"; totals[cat] = (totals[cat] || 0) + convertAmount(e.amount, expenseCurrency(e), cur); counts[cat] = (counts[cat] || 0) + 1; });
       const sortedEntries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
       const labels = sortedEntries.map(([l]) => l), values = sortedEntries.map(([, v]) => v), colors = labels.map((l) => CAT_COLORS[l] || CAT_COLORS.Other);
       const grandTotal = values.reduce((a, b) => a + b, 0) || 1;
@@ -557,9 +970,19 @@
       document.getElementById("category-breakdown").innerHTML = hasData
         ? sortedEntries.map(([cat, total]) => {
             const pct = Math.round((total / grandTotal) * 100);
-            return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="text-slate-300">${escapeHtml(cat)}</span><span class="font-medium">${fmt(total, cur)} (${pct}%)</span></div><div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${CAT_COLORS[cat] || CAT_COLORS.Other}"></div></div></div>`;
+            const color = CAT_COLORS[cat] || CAT_COLORS.Other;
+            return `<div class="flex items-center gap-3 bg-white/[0.03] rounded-2xl px-3.5 py-3"><span class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(cat)}</span><div class="flex-1 min-w-0"><div class="flex items-center justify-between gap-2"><p class="text-sm font-medium truncate">${escapeHtml(cat)}</p><span class="text-sm font-semibold shrink-0">${fmt(total, cur)}</span></div><p class="text-[11px] text-slate-400">${counts[cat] || 0} item${counts[cat] === 1 ? "" : "s"} · ${pct}%</p><div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden mt-1.5"><div class="h-full rounded-full" style="width:${pct}%; background:${color}"></div></div></div></div>`;
           }).join("")
         : `<p class="text-xs text-slate-500">No expenses logged in ${escapeHtml(monthLabel)} yet.</p>`;
+
+      const legendEl = document.getElementById("doughnut-legend");
+      if (legendEl) legendEl.innerHTML = hasData
+        ? sortedEntries.map(([cat, total]) => {
+            const pct = Math.round((total / grandTotal) * 100);
+            const color = CAT_COLORS[cat] || CAT_COLORS.Other;
+            return `<span class="text-[10px] font-medium px-2 py-1 rounded-full border" style="color:${color};border-color:${color}66;background:${color}14">${escapeHtml(cat)} · ${pct}%</span>`;
+          }).join("")
+        : "";
 
       const doughnutCanvas = document.getElementById("doughnut-chart");
       const barCanvas = document.getElementById("bar-chart");
@@ -575,14 +998,18 @@
         if (barChart) barChart.destroy();
         doughnutChart = null; barChart = null;
         if (hasData) {
-          doughnutChart = new Chart(doughnutCanvas, { type: "doughnut", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#94a3b8", boxWidth: 10, font: { size: 11 } } } } } });
+          const centerTextPlugin = { id: "centerText", afterDraw(chart) { const area = chart.chartArea; if (!area) return; const { ctx } = chart; const cx = (area.left + area.right) / 2, cy = (area.top + area.bottom) / 2; const label = fmt(monthTotal, cur); ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#94a3b8"; ctx.font = "11px Inter, sans-serif"; ctx.fillText("Total", cx, cy - 10); ctx.fillStyle = "#f3f4f6"; ctx.font = `700 ${label.length > 12 ? 11 : label.length > 8 ? 13 : 15}px Inter, sans-serif`; ctx.fillText(label, cx, cy + 9); ctx.restore(); } };
+          doughnutChart = new Chart(doughnutCanvas, { type: "doughnut", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false } } }, plugins: [centerTextPlugin] });
           barChart = new Chart(barCanvas, { type: "bar", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.05)" } } } } });
         }
       }
 
-      document.getElementById("expense-list").innerHTML = monthItems.length
-        ? monthItems.map((e) => `<div class="flex items-center justify-between bg-white/[0.03] rounded-2xl px-3.5 py-2.5 gap-2"><div class="min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(e.date)} · <span style="color:${CAT_COLORS[e.category] || '#94a3b8'}">${escapeHtml(e.category)}</span></p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur, expenseCurrency(e))}</span><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`).join("")
-        : `<p class="text-xs text-slate-500">${expenses.length ? `No expenses logged in ${escapeHtml(monthLabel)}.` : "Nothing logged yet. Switch to Log to add your first expense."}</p>`;
+      document.getElementById("expense-list").innerHTML = searchedItems.length
+        ? searchedItems.map((e) => {
+            const color = CAT_COLORS[e.category] || CAT_COLORS.Other;
+            return `<div class="flex items-center gap-3 bg-white/[0.03] rounded-2xl px-3.5 py-2.5"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(e.category, "w-[18px] h-[18px]")}</span><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-400">${escapeHtml(e.date)} · ${escapeHtml(e.category)}</p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur, expenseCurrency(e))}</span><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`;
+          }).join("")
+        : `<p class="text-xs text-slate-500">${searchQuery ? `No expenses match "${escapeHtml(expenseSearchQuery.trim())}" this month.` : expenses.length ? `No expenses logged in ${escapeHtml(monthLabel)}.` : "Nothing logged yet. Switch to Log to add your first expense."}</p>`;
     }
 
     document.getElementById("expense-list").addEventListener("click", (e) => {
@@ -591,6 +1018,8 @@
       const id = Number(btn.dataset.deleteId);
       saveExpenses(getExpenses().filter((x) => x.id !== id));
       renderDashboard();
+      updateTodaySummary();
+      renderCalendar();
     });
     document.getElementById("month-select").onchange = (e) => {
       if (/^\d{4}-\d{2}$/.test(e.target.value)) {
@@ -604,15 +1033,18 @@
       updateRateStatus();
       renderDashboard();
       refreshFeed();
+      updateTodaySummary();
       await fetchExchangeRates(false);
       updateRateStatus();
       renderDashboard();
       refreshFeed();
+      updateTodaySummary();
     };
     document.getElementById("refresh-rates-btn").onclick = async () => {
       await fetchExchangeRates(true);
       renderDashboard();
       refreshFeed();
+      updateTodaySummary();
     };
     document.getElementById("export-csv-btn").onclick = () => {
       const rows = [["Date", "Item", "Category", "Amount", "Currency"]];
@@ -624,16 +1056,21 @@
 
     document.getElementById("clear-all-btn").onclick = () => document.getElementById("confirm-modal").classList.remove("hidden");
     document.getElementById("cancel-clear").onclick = () => document.getElementById("confirm-modal").classList.add("hidden");
-    document.getElementById("confirm-clear").onclick = () => { saveExpenses([]); sessionFeed.innerHTML = ""; document.getElementById("confirm-modal").classList.add("hidden"); renderDashboard(); };
+    document.getElementById("confirm-clear").onclick = () => { saveExpenses([]); document.getElementById("confirm-modal").classList.add("hidden"); refreshFeed(); updateTodaySummary(); renderDashboard(); renderCalendar(); };
     document.getElementById("open-settings").onclick = () => { document.getElementById("byok-input").value = getByok(); document.getElementById("settings-modal").classList.remove("hidden"); };
+    document.getElementById("bottom-settings-btn").onclick = () => { document.getElementById("byok-input").value = getByok(); document.getElementById("settings-modal").classList.remove("hidden"); };
     document.getElementById("close-settings").onclick = () => document.getElementById("settings-modal").classList.add("hidden");
     document.getElementById("save-settings").onclick = () => { saveByok(document.getElementById("byok-input").value.trim()); document.getElementById("settings-modal").classList.add("hidden"); };
 
     function bootApp() {
       authScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
-      document.getElementById("greeting-sub").textContent = `Welcome back, ${currentUser.name}`;
+      document.getElementById("bottom-nav").classList.remove("hidden");
+      const firstName = String(currentUser.name || "there").trim().split(/\s+/)[0] || "there";
+      document.getElementById("greeting-sub").textContent = `${greetingForHour()}, ${firstName}`;
       selectedMonth = safeStorage.get(userKey("month")) || todayStr().slice(0, 7);
+      calCursor = todayStr().slice(0, 7);
+      updateTodaySummary();
       loadCachedRates();
       updateRateStatus();
       refreshFeed();
@@ -641,9 +1078,13 @@
       fetchExchangeRates(false).then(() => {
         updateRateStatus();
         refreshFeed();
+        updateTodaySummary();
         renderDashboard();
+        renderCalendar();
       });
     }
+
+    try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch {}
 
     try {
       const saved = safeStorage.get("sn_session");
