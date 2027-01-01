@@ -25,6 +25,9 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
   exchange rates (refreshable with ↻), and CSV export preserves the original
   amount + currency. Legacy local expenses without a currency are treated as NGN.
 - CSV export, shareable monthly summary, per-expense delete, clear-all with confirmation
+- Edit any expense (dashboard/calendar pencil button, reusing the manual
+  entry form) with Undo toasts for edits, deletes, and clear-all; editable
+  display name and current-password-verified password change in Settings
 - Receipt import (cloud accounts): photograph a receipt — it's compressed,
   uploaded to private per-user Supabase Storage, read by a vision model via
   the parse endpoint, and presented for review/editing before being saved

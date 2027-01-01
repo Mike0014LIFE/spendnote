@@ -276,7 +276,10 @@
 
   <!-- AI COMPOSER SHEET -->
   <div id="toast" class="hidden fixed top-4 inset-x-0 z-[70] flex justify-center px-4 pointer-events-none">
-    <span id="toast-text" class="bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-full shadow-xl"></span>
+    <span class="bg-slate-900 text-white text-sm font-medium pl-4 pr-2 py-2 rounded-full shadow-xl flex items-center gap-3">
+      <span id="toast-text"></span>
+      <button id="toast-action-btn" type="button" class="hidden pointer-events-auto bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-full transition">Undo</button>
+    </span>
   </div>
   <div id="ai-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
     <div class="card w-full max-w-xl rounded-t-[28px] sm:rounded-[28px] p-5 pb-6">
@@ -312,7 +315,7 @@
   <!-- MANUAL ADD MODAL -->
   <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <form id="manual-form" class="card w-full max-w-sm rounded-3xl p-5 space-y-3">
-      <h3 class="font-semibold text-base">Add expense manually</h3>
+      <h3 id="manual-title" class="font-semibold text-base">Add expense manually</h3>
       <div>
         <label for="manual-item" class="block text-xs text-slate-600 font-medium mb-1">Item</label>
         <input id="manual-item" type="text" placeholder="e.g. Lunch" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
@@ -346,7 +349,7 @@
       <p id="manual-error" class="text-xs text-rose-400 hidden"></p>
       <div class="flex gap-2 justify-end pt-1">
         <button id="manual-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-sm font-medium transition">Cancel</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Add expense</button>
+        <button id="manual-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Add expense</button>
       </div>
     </form>
   </div>
@@ -381,6 +384,10 @@
           <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Account</h4>
           <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 bg-white overflow-hidden">
             <div class="flex items-center justify-between gap-4 px-4 py-3">
+              <label for="profile-name-input" class="text-sm text-slate-600 shrink-0">Display name</label>
+              <input id="profile-name-input" type="text" placeholder="Your name" autocomplete="name" class="flex-1 min-w-0 bg-transparent text-right text-sm font-medium text-slate-900 outline-none" />
+            </div>
+            <div class="flex items-center justify-between gap-4 px-4 py-3">
               <span class="text-sm text-slate-600 shrink-0">Email</span>
               <span id="profile-account-email" class="text-sm font-medium text-slate-900 truncate">guest@local</span>
             </div>
@@ -394,7 +401,24 @@
             </div>
           </div>
         </section>
-        <section>
+<button id="save-profile-btn" type="button" class="w-full mt-3 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition">Save profile</button>
+        <section class="mt-6">
+          <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Security</h4>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <div>
+              <label for="password-current-input" class="block text-sm font-medium text-slate-900 mb-1.5">Current password</label>
+              <input id="password-current-input" type="password" autocomplete="current-password" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 disabled:opacity-50" />
+            </div>
+            <div>
+              <label for="password-new-input" class="block text-sm font-medium text-slate-900 mb-1.5">New password</label>
+              <input id="password-new-input" type="password" autocomplete="new-password" placeholder="At least 6 characters" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 disabled:opacity-50" />
+            </div>
+            <p id="password-help" class="text-[11px] leading-relaxed text-slate-500">Passwords are for cloud accounts. Guest mode has no password — sign out and create an account to set one.</p>
+            <p id="password-message" class="hidden"></p>
+            <button id="change-password-btn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-semibold transition">Update password</button>
+          </div>
+        </section>
+                <section>
           <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">AI key</h4>
           <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             <label for="byok-input" class="block text-sm font-medium text-slate-900">Your Gemini API key <span class="text-slate-400 font-normal">(optional)</span></label>
@@ -1412,7 +1436,7 @@
       document.getElementById("cal-day-list").innerHTML = dayItems.length
         ? dayItems.map((e) => {
             const color = CAT_COLORS[e.category] || CAT_COLORS.Other;
-            return `<div class="flex items-center gap-3 bg-slate-50 rounded-2xl px-3.5 py-2.5"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(e.category)}</span><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-500">${escapeHtml(e.category)}</p></div><span class="text-sm font-semibold shrink-0">${fmt(e.amount, cur, expenseCurrency(e))}</span></div>`;
+            return `<div class="flex items-center gap-3 bg-slate-50 rounded-2xl px-3.5 py-2.5"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(e.category)}</span><div class="flex-1 min-w-0"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-500">${escapeHtml(e.category)}</p></div><span class="text-sm font-semibold shrink-0">${fmt(e.amount, cur, expenseCurrency(e))}</span><button type="button" data-edit-id="${escapeHtml(e.id)}" aria-label="Edit expense" class="text-slate-400 hover:text-indigo-600 transition shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.25 2.25 0 113.182 3.182L7.5 19.213l-4.5 1.5 1.5-4.5L16.863 3.487zm0 0L19.65 6.275"/></svg></button><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-400 hover:text-rose-500 text-lg leading-none shrink-0">&times;</button></div>`;
           }).join("")
         : `<p class="text-xs text-slate-500">Tap “Add expense” to log something for this day.</p>`;
       panel.classList.remove("hidden");
@@ -1461,28 +1485,47 @@
     });
     document.getElementById("cal-day-add").onclick = () => { if (calSelectedDay) openManualModal(calSelectedDay); };
 
-    function openManualModal(dateStr) {
+let editingExpenseId = null;
+    function openManualModal(dateStr, expenseToEdit = null) {
       const modal = document.getElementById("manual-modal");
-      document.getElementById("manual-date").value = dateStr || todayStr();
-      document.getElementById("manual-currency").value = SYMBOLS[getCurrency()] ? getCurrency() : "NGN";
+      editingExpenseId = expenseToEdit ? String(expenseToEdit.id) : null;
+      const titleEl = document.getElementById("manual-title");
+      if (titleEl) titleEl.textContent = expenseToEdit ? "Edit expense" : "Add expense manually";
+      const submitEl = document.getElementById("manual-submit-btn");
+      if (submitEl) submitEl.textContent = expenseToEdit ? "Save changes" : "Add expense";
+      if (expenseToEdit) {
+        document.getElementById("manual-item").value = expenseToEdit.item || "";
+        document.getElementById("manual-amount").value = expenseToEdit.amount ?? "";
+        document.getElementById("manual-category").value = VALID_CATEGORIES.includes(expenseToEdit.category) ? expenseToEdit.category : "Other";
+        document.getElementById("manual-date").value = isValidDateStr(expenseToEdit.date) ? expenseToEdit.date : (dateStr || todayStr());
+        document.getElementById("manual-currency").value = expenseCurrency(expenseToEdit);
+      } else {
+        document.getElementById("manual-date").value = dateStr || todayStr();
+        document.getElementById("manual-currency").value = SYMBOLS[getCurrency()] ? getCurrency() : "NGN";
+      }
       document.getElementById("manual-error").classList.add("hidden");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       setTimeout(() => document.getElementById("manual-item")?.focus(), 0);
     }
     function closeManualModal() {
+      editingExpenseId = null;
+      const titleEl = document.getElementById("manual-title");
+      if (titleEl) titleEl.textContent = "Add expense manually";
+      const submitEl = document.getElementById("manual-submit-btn");
+      if (submitEl) submitEl.textContent = "Add expense";
       const modal = document.getElementById("manual-modal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
     }
-    function showManualError(msg) {
+        function showManualError(msg) {
       const el = document.getElementById("manual-error");
       el.textContent = msg;
       el.classList.remove("hidden");
     }
     document.getElementById("manual-cancel").onclick = closeManualModal;
     document.getElementById("manual-modal").onclick = (e) => { if (e.target.id === "manual-modal") closeManualModal(); };
-    document.getElementById("manual-form").onsubmit = (e) => {
+document.getElementById("manual-form").onsubmit = (e) => {
       e.preventDefault();
       const item = document.getElementById("manual-item").value.trim();
       const amount = Number(document.getElementById("manual-amount").value);
@@ -1492,8 +1535,14 @@
       if (!item) return showManualError("Please enter what you spent on.");
       if (!Number.isFinite(amount) || amount <= 0) return showManualError("Please enter an amount greater than 0.");
       if (!isValidDateStr(date)) return showManualError("Please pick a valid date.");
+      if (editingExpenseId) {
+        const result = updateExpense(editingExpenseId, { date, item, amount, category, currency });
+        if (!result) return showManualError("Could not save those changes \u2014 please check the details and try again.");
+        closeManualModal();
+        return;
+      }
       const added = addExpenses([{ date, item, amount, category, currency }]);
-      if (!added.length) return showManualError("Could not add that expense — check the details and try again.");
+      if (!added.length) return showManualError("Could not add that expense \u2014 check the details and try again.");
       closeManualModal();
       showTab("log");
       showToast("Expense added");
@@ -1501,7 +1550,7 @@
       document.getElementById("manual-amount").value = "";
     };
 
-    let quickOpen = false;
+        let quickOpen = false;
     function setQuickMenu(open) {
       document.getElementById("quick-menu").classList.toggle("hidden", !open);
       const btn = document.getElementById("nav-quick-add-btn");
@@ -1585,11 +1634,22 @@
       if (accountTypeEl) accountTypeEl.textContent = currentUser?.mode === "cloud" ? "Cloud account" : (currentUser?.mode === "guest" ? "Guest account" : "On-device account");
       const syncStatusEl = document.getElementById("profile-sync-status");
       if (syncStatusEl) syncStatusEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced" : "On this device only";
+      const nameInputEl = document.getElementById("profile-name-input");
+      if (nameInputEl) nameInputEl.value = name;
+      const greetingNameEl = document.getElementById("greeting-name");
+      if (greetingNameEl) greetingNameEl.textContent = `${greetingForHour()}, ${String(name || "there").trim().split(/\s+/)[0] || "there"}`;
+      syncSecurityControls();
     }
 
     function openProfileSheet() {
       syncProfile();
       document.getElementById("byok-input").value = getByok();
+      const curPwd = document.getElementById("password-current-input");
+      const newPwd = document.getElementById("password-new-input");
+      if (curPwd) curPwd.value = "";
+      if (newPwd) newPwd.value = "";
+      const pwdMsg = document.getElementById("password-message");
+      if (pwdMsg) { pwdMsg.textContent = ""; pwdMsg.classList.add("hidden"); }
       document.getElementById("settings-modal").classList.remove("hidden");
     }
     document.getElementById("profile-open-btn").onclick = openProfileSheet;
@@ -1773,17 +1833,28 @@
     };
 
     let toastTimer = null;
-    function showToast(msg) {
+function showToast(msg, actionLabel = null, onAction = null) {
       const toast = document.getElementById("toast");
       const textEl = document.getElementById("toast-text");
       if (!toast || !textEl) { setParseStatus(msg); return; }
       textEl.textContent = msg;
+      const actionBtn = document.getElementById("toast-action-btn");
+      if (actionBtn) {
+        if (actionLabel && onAction) {
+          actionBtn.textContent = actionLabel;
+          actionBtn.classList.remove("hidden");
+          actionBtn.onclick = () => { toast.classList.add("hidden"); if (toastTimer) clearTimeout(toastTimer); try { onAction(); } catch {} };
+        } else {
+          actionBtn.classList.add("hidden");
+          actionBtn.onclick = null;
+        }
+      }
       toast.classList.remove("hidden");
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), actionLabel && onAction ? 5000 : 2600);
     }
 
-    function openAiComposer() {
+        function openAiComposer() {
       const modal = document.getElementById("ai-modal");
       if (!modal) return;
       modal.classList.remove("hidden");
@@ -1879,22 +1950,64 @@
       document.getElementById("expense-list").innerHTML = searchedItems.length
         ? searchedItems.map((e) => {
             const color = CAT_COLORS[e.category] || CAT_COLORS.Other;
-            return `<div class="flex items-center gap-3 bg-slate-50 rounded-2xl px-3.5 py-2.5"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(e.category, "w-[18px] h-[18px]")}</span><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-500">${escapeHtml(e.date)} · ${escapeHtml(e.category)}</p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur, expenseCurrency(e))}</span><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`;
+            return `<div class="flex items-center gap-3 bg-slate-50 rounded-2xl px-3.5 py-2.5"><span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background:${color}26;color:${color}">${categoryIcon(e.category, "w-[18px] h-[18px]")}</span><div class="min-w-0 flex-1"><p class="text-sm font-medium truncate">${escapeHtml(e.item)}</p><p class="text-[11px] text-slate-500">${escapeHtml(e.date)} · ${escapeHtml(e.category)}</p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur, expenseCurrency(e))}</span><button type="button" data-edit-id="${escapeHtml(e.id)}" aria-label="Edit expense" class="text-slate-400 hover:text-indigo-600 transition shrink-0"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 3.487a2.25 2.25 0 113.182 3.182L7.5 19.213l-4.5 1.5 1.5-4.5L16.863 3.487zm0 0L19.65 6.275"/></svg></button><button type="button" data-delete-id="${escapeHtml(e.id)}" aria-label="Delete expense" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`;
           }).join("")
         : `<p class="text-xs text-slate-500">${searchQuery ? `No expenses match "${escapeHtml(expenseSearchQuery.trim())}" this month.` : expenses.length ? `No expenses logged in ${escapeHtml(monthLabel)}.` : "Nothing logged yet. Switch to Log to add your first expense."}</p>`;
     }
 
-    document.getElementById("expense-list").addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-delete-id]");
-      if (!btn) return;
-      const id = String(btn.dataset.deleteId);
-      saveExpenses(getExpenses().filter((x) => String(x.id) !== id));
+function editExpenseById(id) {
+      const expense = getExpenses().find((x) => String(x.id) === String(id));
+      if (expense) openManualModal(expense.date, expense);
+    }
+    function updateExpense(id, fields, options = {}) {
+      const list = getExpenses();
+      const idx = list.findIndex((x) => String(x.id) === String(id));
+      if (idx < 0) return null;
+      const prev = { ...list[idx] };
+      const clean = sanitizeItems([{ ...prev, ...fields, source: prev.source || "manual", receipt_path: prev.receipt_path || "" }])[0];
+      if (!clean) return null;
+      const updated = { ...prev, ...clean, id: prev.id };
+      list[idx] = updated;
+      saveExpenses(list);
+      refreshAllViews();
+      if (isCloud()) { void queueCloudUpsert([updated]); }
+      if (!options.silent) {
+        showToast("Expense updated", "Undo", () => { updateExpense(prev.id, prev, { silent: true }); showToast("Change undone"); });
+      }
+      return { updated, prev };
+    }
+    function restoreDeletedExpense(item, index) {
+      const list = getExpenses();
+      if (list.some((x) => String(x.id) === String(item.id))) return;
+      const at = Math.max(0, Math.min(Number(index) || 0, list.length));
+      list.splice(at, 0, item);
+      saveExpenses(list);
+      refreshAllViews();
+      if (isCloud()) {
+        savePendingDeletes(getPendingDeletes().filter((x) => String(x) !== String(item.id)));
+        void queueCloudUpsert([item]);
+      }
+      showToast("Expense restored");
+    }
+    function deleteExpenseById(id) {
+      const list = getExpenses();
+      const idx = list.findIndex((x) => String(x.id) === String(id));
+      if (idx < 0) return;
+      const item = list[idx];
+      saveExpenses(list.filter((x) => String(x.id) !== String(id)));
       if (isCloud()) { void queueCloudDelete(id); }
-      renderDashboard();
-      updateTodaySummary();
-      renderCalendar();
-    });
-    document.getElementById("month-select").onchange = (e) => {
+      refreshAllViews();
+      showToast("Expense deleted", "Undo", () => restoreDeletedExpense(item, idx));
+    }
+    function handleExpenseListClick(e) {
+      const editBtn = e.target?.closest?.("[data-edit-id]");
+      if (editBtn) { editExpenseById(editBtn.dataset.editId); return; }
+      const btn = e.target?.closest?.("[data-delete-id]");
+      if (btn) deleteExpenseById(btn.dataset.deleteId);
+    }
+    document.getElementById("expense-list").addEventListener("click", handleExpenseListClick);
+    document.getElementById("cal-day-list")?.addEventListener("click", handleExpenseListClick);
+        document.getElementById("month-select").onchange = (e) => {
       if (/^\d{4}-\d{2}$/.test(e.target.value)) {
         selectedMonth = e.target.value;
         safeStorage.set(userKey("month"), selectedMonth);
@@ -1929,9 +2042,104 @@
 
     document.getElementById("clear-all-btn").onclick = () => document.getElementById("confirm-modal").classList.remove("hidden");
     document.getElementById("cancel-clear").onclick = () => document.getElementById("confirm-modal").classList.add("hidden");
-    document.getElementById("confirm-clear").onclick = () => { saveExpenses([]); if (isCloud()) { savePendingExpenses([]); savePendingDeletes(["ALL"]); void queueCloudClearAll(); } document.getElementById("confirm-modal").classList.add("hidden"); refreshFeed(); updateTodaySummary(); renderDashboard(); renderCalendar(); };
+    document.getElementById("confirm-clear").onclick = () => {
+      const snapshot = getExpenses();
+      saveExpenses([]);
+      if (isCloud()) { savePendingExpenses([]); savePendingDeletes(["ALL"]); void queueCloudClearAll(); }
+      document.getElementById("confirm-modal").classList.add("hidden");
+      refreshFeed(); updateTodaySummary(); renderDashboard(); renderCalendar();
+      if (snapshot.length) {
+        showToast("All expenses cleared", "Undo", () => {
+          const current = getExpenses();
+          const restored = snapshot.filter((s) => !current.some((c) => String(c.id) === String(s.id)));
+          saveExpenses([...restored, ...current]);
+          if (isCloud()) {
+            savePendingDeletes(getPendingDeletes().filter((id) => id !== "ALL"));
+            if (restored.length) void queueCloudUpsert(restored);
+          }
+          refreshAllViews();
+          showToast("Expenses restored");
+        });
+      }
+    };
     document.getElementById("close-settings").onclick = () => document.getElementById("settings-modal").classList.add("hidden");
     document.getElementById("save-settings").onclick = () => { saveByok(document.getElementById("byok-input").value.trim()); document.getElementById("settings-modal").classList.add("hidden"); };
+    function syncSecurityControls() {
+      const cloud = isCloud();
+      const cur = document.getElementById("password-current-input");
+      const next = document.getElementById("password-new-input");
+      const btn = document.getElementById("change-password-btn");
+      const help = document.getElementById("password-help");
+      if (cur) cur.disabled = !cloud;
+      if (next) next.disabled = !cloud;
+      if (btn) btn.disabled = !cloud;
+      if (help) help.textContent = cloud ? "Confirm your current password, then choose a new one (at least 6 characters)." : "Passwords are for cloud accounts. Guest mode has no password \u2014 sign out and create an account to set one.";
+    }
+    function setPasswordMessage(msg, ok) {
+      const el = document.getElementById("password-message");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = ok
+        ? "text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"
+        : "text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2";
+    }
+    document.getElementById("save-profile-btn").onclick = async () => {
+      const input = document.getElementById("profile-name-input");
+      const btn = document.getElementById("save-profile-btn");
+      const newName = String(input?.value || "").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (!newName) { showToast("Please enter a display name"); try { input?.focus?.(); } catch {} return; }
+      if (!currentUser) { showToast("You're signed out \u2014 sign in to save your profile."); return; }
+      if (newName === currentUser.name) { showToast("Display name unchanged"); return; }
+      if (btn) { btn.disabled = true; btn.textContent = "Saving\u2026"; }
+      let cloudNote = "";
+      try {
+        currentUser.name = newName;
+        safeStorage.set("sn_session", JSON.stringify(currentUser));
+        const users = getUsers();
+        users[currentUser.email] = { ...(users[currentUser.email] || {}), name: newName };
+        saveUsers(users);
+        if (isCloud()) {
+          try {
+            const { error } = await supabaseClient.from("profiles").upsert({ id: cloudUserId, email: currentUser.email, display_name: newName });
+            if (error) throw error;
+            const { error: metaError } = await supabaseClient.auth.updateUser({ data: { display_name: newName } });
+            if (metaError) throw metaError;
+          } catch { cloudNote = " \u2014 will sync to cloud next sign-in"; }
+        }
+        syncProfile();
+        showToast(`Profile saved${cloudNote}`);
+      } catch {
+        showToast("Could not save your profile name");
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Save profile"; }
+      }
+    };
+    document.getElementById("change-password-btn").onclick = async () => {
+      const curEl = document.getElementById("password-current-input");
+      const nextEl = document.getElementById("password-new-input");
+      const btn = document.getElementById("change-password-btn");
+      const current = curEl?.value || "";
+      const next = nextEl?.value || "";
+      if (!isCloud()) { setPasswordMessage("Password changes need a cloud account \u2014 Guest mode has no password.", false); return; }
+      if (!current) { setPasswordMessage("Please enter your current password.", false); try { curEl?.focus?.(); } catch {} return; }
+      if (!next || next.length < 6) { setPasswordMessage("Your new password needs at least 6 characters.", false); try { nextEl?.focus?.(); } catch {} return; }
+      if (btn) { btn.disabled = true; btn.textContent = "Updating\u2026"; }
+      try {
+        const { error: reauthError } = await supabaseClient.auth.signInWithPassword({ email: currentUser.email, password: current });
+        if (reauthError) throw new Error("Your current password is incorrect.");
+        const { error } = await supabaseClient.auth.updateUser({ password: next });
+        if (error) throw error;
+        if (curEl) curEl.value = "";
+        if (nextEl) nextEl.value = "";
+        setPasswordMessage("Password updated successfully.", true);
+        showToast("Password updated");
+      } catch (err) {
+        setPasswordMessage(friendlyAuthError(err), false);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Update password"; }
+        syncSecurityControls();
+      }
+    };
 
     function bootApp() {
       authScreen.classList.add("hidden");
