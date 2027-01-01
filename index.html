@@ -123,7 +123,7 @@
           </button>
         </div>
       </section>
-      <p id="today-summary" class="text-xs text-slate-500 mb-3">Nothing logged today yet — type your first expense below.</p>
+      <p id="today-summary" class="hidden text-xs text-slate-500 mb-3"></p>
       <div id="frequent-row" class="hidden flex-wrap items-center gap-2 mb-3"></div>
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <h3 class="text-sm font-bold text-slate-900">Recent activity</h3>
@@ -362,26 +362,54 @@
     </div>
   </div>
 
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="card w-full max-w-sm rounded-3xl p-5 space-y-4">
-      <div class="flex flex-col items-center text-center pt-1">
-        <span id="sheet-avatar" class="w-20 h-20 rounded-full bg-slate-900 text-white flex items-center justify-center text-2xl font-bold">G</span>
-        <h3 id="profile-sheet-name" class="font-bold text-lg mt-3">Guest</h3>
-        <p id="profile-sheet-email" class="text-xs text-slate-500">guest@local</p>
-        <p id="profile-mode" class="text-[11px] text-indigo-600 font-medium mt-1">Guest mode — saved on this device only</p>
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end justify-center sm:items-center sm:p-4">
+    <div class="card w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-[28px] sm:rounded-[28px]">
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-100 px-5 py-4 flex items-center justify-between rounded-t-[28px]">
+        <h3 class="font-bold text-base">Settings</h3>
+        <button id="close-settings" type="button" aria-label="Close settings" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-xl leading-none transition">&times;</button>
       </div>
-      <div class="flex items-center justify-between">
-        <h3 class="font-semibold text-base">Profile</h3>
-        <button id="close-settings" type="button" class="text-slate-500 hover:text-slate-900 text-xl leading-none">&times;</button>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-600 font-medium mb-1">Optional: Your own Gemini API key</label>
-        <p class="text-[11px] text-slate-500 mb-2">Cloud accounts (signed in) use SpendNote's built-in AI automatically. Guest mode uses your own key below, or the quick fallback parser.</p>
-        <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
-      </div>
-      <div class="flex gap-2 justify-between items-center">
-        <button id="settings-signout" type="button" class="px-4 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 border border-rose-500/20 text-xs font-medium transition">Sign out</button>
-        <button id="save-settings" type="button" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Save</button>
+      <div class="px-5 py-5 space-y-6">
+        <div class="flex items-center gap-3.5">
+          <span id="sheet-avatar" class="w-14 h-14 rounded-full bg-slate-900 text-white flex items-center justify-center text-base font-bold shrink-0">G</span>
+          <div class="min-w-0 flex-1">
+            <h3 id="profile-sheet-name" class="font-bold text-base truncate">Guest</h3>
+            <p id="profile-sheet-email" class="text-xs text-slate-500 truncate">guest@local</p>
+            <p class="mt-1.5"><span id="profile-mode" class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600">Guest mode — saved on this device only</span></p>
+          </div>
+        </div>
+        <section>
+          <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Account</h4>
+          <div class="rounded-2xl border border-slate-200 divide-y divide-slate-100 bg-white overflow-hidden">
+            <div class="flex items-center justify-between gap-4 px-4 py-3">
+              <span class="text-sm text-slate-600 shrink-0">Email</span>
+              <span id="profile-account-email" class="text-sm font-medium text-slate-900 truncate">guest@local</span>
+            </div>
+            <div class="flex items-center justify-between gap-4 px-4 py-3">
+              <span class="text-sm text-slate-600 shrink-0">Account type</span>
+              <span id="profile-account-type" class="text-sm font-medium text-slate-900">Guest</span>
+            </div>
+            <div class="flex items-center justify-between gap-4 px-4 py-3">
+              <span class="text-sm text-slate-600 shrink-0">Sync</span>
+              <span id="profile-sync-status" class="text-sm font-medium text-slate-900">On this device only</span>
+            </div>
+          </div>
+        </section>
+        <section>
+          <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">AI key</h4>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+            <label for="byok-input" class="block text-sm font-medium text-slate-900">Your Gemini API key <span class="text-slate-400 font-normal">(optional)</span></label>
+            <p class="text-[11px] leading-relaxed text-slate-500">Cloud accounts use SpendNote’s built-in AI automatically when signed in. Guest mode uses this key, or the quick fallback parser.</p>
+            <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+            <button id="save-settings" type="button" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition">Save</button>
+          </div>
+        </section>
+        <section>
+          <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">Session</h4>
+          <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+            <button id="settings-signout" type="button" class="w-full flex items-center justify-center px-4 py-3.5 text-sm font-medium text-rose-600 hover:bg-rose-50 transition">Sign Out</button>
+          </div>
+        </section>
+        <p class="text-center text-[11px] text-slate-400">SpendNote</p>
       </div>
     </div>
   </div>
@@ -1026,8 +1054,9 @@
       if (!el) { finish(); return; }
       const cur = getCurrency();
       const todays = getExpenses().filter((e) => e.date === todayStr());
-      if (!todays.length) { el.textContent = "Nothing logged today yet — type your first expense below."; finish(); return; }
+      if (!todays.length) { el.textContent = ""; el.classList.add("hidden"); finish(); return; }
       const total = todays.reduce((sum, e) => sum + convertAmount(e.amount, expenseCurrency(e), cur), 0);
+      el.classList.remove("hidden");
       el.textContent = `Today so far: ${fmt(total, cur)} · ${todays.length} entr${todays.length === 1 ? "y" : "ies"}`;
       finish();
     }
@@ -1294,7 +1323,7 @@
         const el = document.createElement("div");
         el.setAttribute("data-empty-feed", "");
         el.className = "border border-dashed border-white/15 rounded-3xl p-6 text-center space-y-3";
-        el.innerHTML = `<p class="font-semibold">No expenses yet</p><p class="text-xs text-slate-500 leading-relaxed">Type what you spent below — e.g. "3500 on lunch and 1200 for keke" — or load sample expenses to see how SpendNote works.</p><button type="button" data-sample-btn class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 border border-emerald-500/20 text-xs font-medium transition">Load sample expenses</button>`;
+        el.innerHTML = `<p class="font-semibold">No expenses yet</p><button type="button" data-sample-btn class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 border border-emerald-500/20 text-xs font-medium transition">Load sample expenses</button>`;
         sessionFeed.appendChild(el);
         return;
       }
@@ -1544,7 +1573,18 @@
       const emailEl = document.getElementById("profile-sheet-email");
       if (emailEl) emailEl.textContent = email;
       const modeEl = document.getElementById("profile-mode");
-      if (modeEl) modeEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced across your devices" : "Guest mode \u2014 saved on this device only";
+      if (modeEl) {
+        modeEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced across your devices" : "Guest mode \u2014 saved on this device only";
+        modeEl.className = currentUser?.mode === "cloud"
+          ? "inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-medium text-emerald-700"
+          : "inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600";
+      }
+      const accountEmailEl = document.getElementById("profile-account-email");
+      if (accountEmailEl) accountEmailEl.textContent = email;
+      const accountTypeEl = document.getElementById("profile-account-type");
+      if (accountTypeEl) accountTypeEl.textContent = currentUser?.mode === "cloud" ? "Cloud account" : (currentUser?.mode === "guest" ? "Guest account" : "On-device account");
+      const syncStatusEl = document.getElementById("profile-sync-status");
+      if (syncStatusEl) syncStatusEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced" : "On this device only";
     }
 
     function openProfileSheet() {
