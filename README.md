@@ -25,6 +25,10 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
   exchange rates (refreshable with ↻), and CSV export preserves the original
   amount + currency. Legacy local expenses without a currency are treated as NGN.
 - CSV export, shareable monthly summary, per-expense delete, clear-all with confirmation
+- Receipt import (cloud accounts): photograph a receipt — it's compressed,
+  uploaded to private per-user Supabase Storage, read by a vision model via
+  the parse endpoint, and presented for review/editing before being saved
+  as expenses linked to the receipt image (`source: "receipt"`)
 - Real accounts with cloud sync (Supabase Auth + Postgres): expenses and
   the monthly budget follow you across devices, protected by per-user Row
   Level Security. Guest mode still works fully offline/local, and you're
@@ -52,6 +56,7 @@ netlify dev   # requires the Netlify CLI and GEMINI_API_KEY set (see below)
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes (for AI parsing on Netlify) | Server-side Gemini key used by `netlify/functions/parse.mjs` |
 | `GEMINI_MODEL` | No | Overrides the default Gemini model in the parse function |
+| `GEMINI_VISION_MODEL` | No | Vision model for receipt reading; falls back to `gemini-2.5-flash` if unset/failing |
 
 See `.env.example`. Never commit a real `.env` file — it's git-ignored.
 
