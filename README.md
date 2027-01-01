@@ -8,6 +8,11 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
 
 - Log expenses in natural language (AI parsing via Gemini, with an offline
   regex fallback that handles multi-item notes and relative dates)
+- Light, consumer-style UI: personalised greeting with initials avatar, dark
+  monthly-spend hero card, Type/Voice/Manual quick actions, local smart
+  notification alerts (budget and logging reminders), frequent-expense
+  one-tap re-logging, and a floating bottom nav (Home / Calendar / + /
+  Analytics / Profile) with the quick-add menu on the centre button
 - Dashboard with monthly totals, category doughnut (with centre total)/bar charts, category icon cards, expense search, and an optional monthly budget with progress
 - Calendar view with per-day totals — tap a day to see or add its expenses
 - Month picker to review any month's spending
@@ -19,7 +24,7 @@ and SpendNote parses it into dated, categorised expenses you can chart and expor
   currency, dashboard figures convert to your display currency using cached
   exchange rates (refreshable with ↻), and CSV export preserves the original
   amount + currency. Legacy local expenses without a currency are treated as NGN.
-- CSV export, per-expense delete, clear-all with confirmation
+- CSV export, shareable monthly summary, per-expense delete, clear-all with confirmation
 - Guest mode, plus optional bring-your-own Gemini API key (Settings)
 
 ## Run locally
