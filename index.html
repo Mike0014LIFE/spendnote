@@ -386,6 +386,30 @@
     </div>
   </div>
 
+  <input id="receipt-input" type="file" accept="image/*" class="hidden" />
+
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4">
+    <div class="card w-full max-w-md rounded-t-[28px] sm:rounded-[28px] p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Receipt import</h3>
+        <button id="receipt-close-btn" type="button" aria-label="Close receipt import" class="text-slate-500 hover:text-slate-900 text-xl leading-none">&times;</button>
+      </div>
+      <img id="receipt-preview-img" class="hidden w-full max-h-52 object-contain rounded-2xl bg-slate-100" alt="Receipt preview" />
+      <p id="receipt-merchant" class="hidden text-sm font-semibold text-slate-900"></p>
+      <p id="receipt-status" class="text-xs text-slate-500">Choose a receipt photo to get started.</p>
+      <p id="receipt-error" class="hidden text-xs text-rose-500 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-2"></p>
+      <div id="receipt-items" class="space-y-2.5"></div>
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-slate-500">Receipt total</span>
+        <span id="receipt-total" class="font-bold text-slate-900"></span>
+      </div>
+      <div class="flex gap-2">
+        <button id="receipt-cancel-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-medium">Cancel</button>
+        <button id="receipt-save-btn" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-40 text-white text-xs font-semibold transition">Save expenses</button>
+      </div>
+    </div>
+  </div>
+
   <div id="import-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="card w-full max-w-xs rounded-3xl p-5 space-y-4 text-center">
       <h3 class="font-semibold text-base">Bring your expenses over?</h3>
@@ -490,10 +514,11 @@
         category: VALID_CATEGORIES.includes(e.category) ? e.category : "Other",
         currency: expenseCurrency(e),
         source: VALID_SOURCES.includes(e.source) ? e.source : "manual",
+        receipt_path: e.receipt_path || null,
       };
     }
     function rowToExpense(r) {
-      return { id: r.id, date: r.expense_date, item: r.item, amount: Number(r.amount), category: r.category, currency: r.currency || "NGN", source: r.source || "manual" };
+      return { id: r.id, date: r.expense_date, item: r.item, amount: Number(r.amount), category: r.category, currency: r.currency || "NGN", source: r.source || "manual", receipt_path: r.receipt_path || "" };
     }
     const getPendingExpenses = () => { try { return JSON.parse(safeStorage.get(userKey("pending")) || "[]"); } catch { return []; } };
     const savePendingExpenses = (arr) => safeStorage.set(userKey("pending"), JSON.stringify(arr));
@@ -774,7 +799,8 @@
           const category = VALID_CATEGORIES.includes(it?.category) ? it.category : "Other";
           const currency = SYMBOLS[it?.currency] ? it.currency : (SYMBOLS[getCurrency()] ? getCurrency() : "NGN");
           const source = VALID_SOURCES.includes(it?.source) ? it.source : "manual";
-          return { date, item, amount, category, currency, source };
+          const receiptPath = typeof it?.receipt_path === "string" && /^[A-Za-z0-9][A-Za-z0-9/_.-]*$/.test(it.receipt_path) ? it.receipt_path.slice(0, 300) : "";
+          return { date, item, amount, category, currency, source, receipt_path: receiptPath };
         })
         .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
     }
@@ -1007,7 +1033,7 @@
     }
 
     function addExpenses(items) {
-      const stamped = sanitizeItems(items).map((it) => ({ id: isCloud() ? randomUuid() : Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency, source: it.source || "manual" }));
+      const stamped = sanitizeItems(items).map((it) => ({ id: isCloud() ? randomUuid() : Date.now() + Math.random(), date: it.date, item: it.item, amount: it.amount, category: it.category, currency: it.currency, source: it.source || "manual", receipt_path: it.receipt_path || "" }));
       if (!stamped.length) return [];
       saveExpenses([...stamped, ...getExpenses()]);
       appendToFeed(stamped);
@@ -1015,6 +1041,239 @@
       if (isCloud()) { void queueCloudUpsert(stamped); }
       return stamped;
     }
+
+
+    /* ---- Phase 2.5: receipt import (cloud accounts only) ---- */
+    let pendingReceiptItems = [];
+    let pendingReceiptPath = "";
+    let pendingReceiptMerchant = "";
+    let pendingReceiptCurrency = "NGN";
+    let pendingReceiptObjectUrl = "";
+    let receiptSaved = false;
+    const receiptItemsEl = document.getElementById("receipt-items");
+
+    function setReceiptStatus(msg) {
+      const s = document.getElementById("receipt-status");
+      const e = document.getElementById("receipt-error");
+      if (s) { s.textContent = msg; s.classList.remove("hidden"); }
+      if (e) e.classList.add("hidden");
+    }
+    function showReceiptError(msg) {
+      const s = document.getElementById("receipt-status");
+      const e = document.getElementById("receipt-error");
+      if (e) { e.textContent = msg; e.classList.remove("hidden"); }
+      if (s) s.classList.add("hidden");
+    }
+    function setReceiptSaveEnabled(enabled) {
+      const b = document.getElementById("receipt-save-btn");
+      if (b) b.disabled = !enabled;
+    }
+    function buildReceiptInput(type, value, field, cls) {
+      const el = document.createElement("input");
+      el.type = type; el.value = value; el.dataset.field = field; el.className = cls;
+      return el;
+    }
+    function buildReceiptSelect(options, value, field, cls) {
+      const el = document.createElement("select");
+      el.dataset.field = field; el.className = cls;
+      options.forEach((o) => { const op = document.createElement("option"); op.value = o; op.textContent = o; el.appendChild(op); });
+      el.value = value;
+      return el;
+    }
+    function collectReceiptItems() {
+      const rows = [];
+      const walk = (node) => {
+        let current = null;
+        (node?.children || []).forEach((child) => {
+          if (child?.dataset?.field) { if (!current) current = {}; current[child.dataset.field] = child.value; }
+          walk(child);
+        });
+        if (current) rows.push(current);
+      };
+      walk(receiptItemsEl);
+      return rows;
+    }
+    function updateReceiptTotal() {
+      const el = document.getElementById("receipt-total");
+      if (!el) return;
+      const cur = getCurrency();
+      const total = collectReceiptItems().reduce((sum, r) => {
+        const c = SYMBOLS[r.currency] ? r.currency : pendingReceiptCurrency;
+        return sum + convertAmount(Number(r.amount) || 0, c, cur);
+      }, 0);
+      el.textContent = fmt(total, cur);
+    }
+    function renderReceiptItems(items) {
+      pendingReceiptItems = items;
+      if (!receiptItemsEl) return;
+      receiptItemsEl.innerHTML = "";
+      items.forEach((it, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center gap-2 bg-slate-50 rounded-2xl px-3 py-2.5";
+        const itemInput = buildReceiptInput("text", it.item, "item", "flex-1 min-w-[110px] bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs outline-none focus:border-indigo-500");
+        const amountInput = buildReceiptInput("number", it.amount, "amount", "w-24 bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-xs outline-none focus:border-indigo-500");
+        amountInput.min = "0"; amountInput.step = "any"; amountInput.inputMode = "decimal"; amountInput.setAttribute("aria-label", "Amount");
+        const categorySelect = buildReceiptSelect(VALID_CATEGORIES, VALID_CATEGORIES.includes(it.category) ? it.category : "Other", "category", "bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none focus:border-indigo-500");
+        const currencySelect = buildReceiptSelect(Object.keys(SYMBOLS), SYMBOLS[it.currency] ? it.currency : pendingReceiptCurrency, "currency", "bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none focus:border-indigo-500");
+        const dateInput = buildReceiptInput("date", it.date, "date", "bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs outline-none focus:border-indigo-500");
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button"; removeBtn.textContent = "\u00d7";
+        removeBtn.dataset.removeReceipt = String(idx);
+        removeBtn.setAttribute("aria-label", "Remove item");
+        removeBtn.className = "text-slate-400 hover:text-rose-500 text-lg leading-none px-1";
+        [itemInput, amountInput, categorySelect, currencySelect, dateInput, removeBtn].forEach((n) => row.appendChild(n));
+        receiptItemsEl.appendChild(row);
+      });
+      updateReceiptTotal();
+    }
+    async function blobToBase64(blob) {
+      if (typeof FileReader !== "undefined") {
+        return await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => { const s = String(reader.result || ""); resolve(s.includes(",") ? s.split(",").pop() : s); };
+          reader.onerror = () => reject(new Error("Could not read that photo."));
+          reader.readAsDataURL(blob);
+        });
+      }
+      const buf = Buffer.from(await blob.arrayBuffer());
+      return buf.toString("base64");
+    }
+    async function prepareReceiptImage(file) {
+      const fallback = () => ({ blob: file, contentType: file.type || "image/jpeg" });
+      try {
+        if (typeof createImageBitmap !== "function") return fallback();
+        let bitmap;
+        try { bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }); } catch { bitmap = await createImageBitmap(file); }
+        const canvas = document.createElement("canvas");
+        if (!canvas.getContext) { try { bitmap.close?.(); } catch {} return fallback(); }
+        const maxSide = 1600;
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        try { bitmap.close?.(); } catch {}
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+        return blob ? { blob, contentType: "image/jpeg" } : fallback();
+      } catch { return fallback(); }
+    }
+    async function parseReceiptWithAI(base64, mimeType) {
+      const headers = { "Content-Type": "application/json" };
+      const token = await getAccessToken();
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch("/.netlify/functions/parse", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ image: base64, mimeType, today: todayStr(), currency: getCurrency() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || "Receipt reading failed. Please try again, or add the expenses manually.");
+      return data;
+    }
+    function cleanupReceiptState(removeUploaded) {
+      const path = pendingReceiptPath;
+      const shouldRemove = removeUploaded && !!path && !receiptSaved && isCloud() && !!supabaseClient;
+      pendingReceiptItems = [];
+      pendingReceiptPath = "";
+      pendingReceiptMerchant = "";
+      pendingReceiptCurrency = "NGN";
+      receiptSaved = false;
+      if (pendingReceiptObjectUrl) { try { URL.revokeObjectURL(pendingReceiptObjectUrl); } catch {} pendingReceiptObjectUrl = ""; }
+      const img = document.getElementById("receipt-preview-img");
+      if (img) { img.classList.add("hidden"); if (typeof img.removeAttribute === "function") img.removeAttribute("src"); else img.src = ""; }
+      if (shouldRemove) { (async () => { try { await supabaseClient.storage.from("receipts").remove([path]); } catch {} })(); }
+    }
+    function closeReceiptModal() {
+      const modal = document.getElementById("receipt-modal");
+      if (modal) { modal.classList.add("hidden"); modal.classList.remove("flex"); }
+      cleanupReceiptState(true);
+    }
+    function openReceiptModal() {
+      const modal = document.getElementById("receipt-modal");
+      if (modal) { modal.classList.remove("hidden"); modal.classList.add("flex"); }
+      setReceiptSaveEnabled(false);
+      if (receiptItemsEl) receiptItemsEl.innerHTML = "";
+      const merchantEl = document.getElementById("receipt-merchant");
+      if (merchantEl) { merchantEl.classList.add("hidden"); merchantEl.textContent = ""; }
+      const totalEl = document.getElementById("receipt-total");
+      if (totalEl) totalEl.textContent = fmt(0, getCurrency());
+      setReceiptStatus("Preparing photo\u2026");
+    }
+    async function handleReceiptFile(file) {
+      if (!file) return;
+      if (!isCloud()) { showToast("Receipt import needs a free cloud account \u2014 sign out of Guest, create an account, then try again."); return; }
+      openReceiptModal();
+      if (!String(file.type || "").startsWith("image/")) { showReceiptError("That file doesn't look like a photo. Please choose a receipt image."); return; }
+      if (file.size > 10 * 1024 * 1024) { showReceiptError("That photo is over 10 MB. Please take a smaller or closer photo."); return; }
+      try {
+        const prepared = await prepareReceiptImage(file);
+        if (!prepared?.blob) throw new Error("Could not prepare that photo. Please try another one.");
+        try {
+          pendingReceiptObjectUrl = URL.createObjectURL(prepared.blob);
+          const img = document.getElementById("receipt-preview-img");
+          if (img && pendingReceiptObjectUrl) { img.src = pendingReceiptObjectUrl; img.classList.remove("hidden"); }
+        } catch {}
+        setReceiptStatus("Uploading securely to your private cloud storage\u2026");
+        const mime = String(prepared.contentType || "image/jpeg").toLowerCase();
+        const ext = mime.includes("png") ? "png" : mime.includes("webp") ? "webp" : "jpg";
+        const path = `${cloudUserId}/${Date.now()}-${randomUuid()}.${ext}`;
+        const { data: uploaded, error: uploadError } = await supabaseClient.storage.from("receipts").upload(path, prepared.blob, { contentType: mime, upsert: false });
+        if (uploadError) throw uploadError;
+        if (!uploaded?.path) throw new Error("Upload failed. Please try again.");
+        pendingReceiptPath = uploaded.path;
+        setReceiptStatus("Reading your receipt with AI\u2026");
+        const base64 = await blobToBase64(prepared.blob);
+        const data = await parseReceiptWithAI(base64, mime);
+        const items = sanitizeItems(data.items || []).map((it) => ({ ...it, source: "receipt", receipt_path: pendingReceiptPath }));
+        if (!items.length) { showReceiptError("AI could not read any priced items from that photo. Retake it closer and straight-on with good light, or add the expenses manually."); return; }
+        pendingReceiptMerchant = String(data.merchant || "").replace(/\s+/g, " ").trim().slice(0, 80);
+        pendingReceiptCurrency = SYMBOLS[data.currency] ? data.currency : getCurrency();
+        const merchantEl = document.getElementById("receipt-merchant");
+        if (merchantEl && pendingReceiptMerchant) { merchantEl.textContent = pendingReceiptMerchant; merchantEl.classList.remove("hidden"); }
+        renderReceiptItems(items);
+        setReceiptStatus("Check the items below, fix anything if needed, then save.");
+        setReceiptSaveEnabled(true);
+      } catch (err) {
+        const msg = String(err?.message || err || "");
+        if (/fetch|network|load failed/i.test(msg)) showReceiptError("Network problem uploading/reading the receipt \u2014 check your connection and try again.");
+        else showReceiptError(msg || "Receipt reading failed. Please try again, or add the expenses manually.");
+      }
+    }
+    const receiptInputEl = document.getElementById("receipt-input");
+    if (receiptInputEl) {
+      receiptInputEl.onchange = async (e) => {
+        const file = e.target?.files?.[0] || null;
+        try { e.target.value = ""; } catch {}
+        if (file) await handleReceiptFile(file);
+      };
+    }
+    document.getElementById("receipt-cancel-btn").onclick = () => closeReceiptModal();
+    document.getElementById("receipt-close-btn").onclick = () => closeReceiptModal();
+    document.getElementById("receipt-modal").onclick = (e) => { if (e.target?.id === "receipt-modal") closeReceiptModal(); };
+    if (receiptItemsEl) {
+      receiptItemsEl.addEventListener("click", (e) => {
+        const btn = e.target?.closest?.("[data-remove-receipt]");
+        if (!btn) return;
+        const row = btn.parentElement;
+        if (row) row.remove();
+        updateReceiptTotal();
+      });
+      receiptItemsEl.addEventListener("input", () => updateReceiptTotal());
+    }
+    document.getElementById("receipt-save-btn").onclick = () => {
+      const clean = sanitizeItems(collectReceiptItems().map((r) => ({ ...r, source: "receipt", receipt_path: pendingReceiptPath })));
+      if (!clean.length) { showReceiptError("Add at least one item with an amount greater than 0."); return; }
+      const merchant = pendingReceiptMerchant;
+      const items = clean.map((it) => {
+        const needsPrefix = merchant && !it.item.toLowerCase().includes(merchant.toLowerCase());
+        return { ...it, item: needsPrefix ? `${merchant} \u2014 ${it.item}`.slice(0, 120) : it.item };
+      });
+      const added = addExpenses(items);
+      if (!added.length) { showReceiptError("Could not save those items \u2014 check the amounts and try again."); return; }
+      receiptSaved = true;
+      closeReceiptModal();
+      showToast(`Logged ${added.length} receipt expense${added.length === 1 ? "" : "s"}`);
+    };
 
     function loadSampleExpenses() {
       const yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -1231,7 +1490,10 @@
         if (action === "type") { openAiComposer(); }
         else if (action === "voice") { openAiComposer(); startVoiceInput(); }
         else if (action === "manual") { openManualModal(); }
-        else if (action === "receipt") { showToast("Receipt import is coming next \u2014 cloud storage is ready for it. Use Type, Voice or Manual for now."); }
+        else if (action === "receipt") {
+          if (!isCloud()) { showToast("Receipt import needs a free cloud account \u2014 sign out of Guest, create an account, then try again."); }
+          else { const ri = document.getElementById("receipt-input"); ri?.click?.(); }
+        }
       };
     });
 

@@ -68,6 +68,99 @@ async function verifySupabaseUser(req) {
   }
 }
 
+
+// Phase 2.5: receipts. Signed-in users only (this feature writes to their
+// private storage bucket). Reads a receipt photo with a vision-capable
+// Gemini model and returns sanitized items plus merchant/date/total.
+async function handleReceipt(req, body, today, currency, clientApiKey) {
+  const user = await verifySupabaseUser(req);
+  if (!user) {
+    return jsonResponse(401, { error: "Sign in to import receipts, or add expenses manually." });
+  }
+  const apiKey = String(clientApiKey || getEnv("GEMINI_API_KEY") || "").trim();
+  if (!apiKey) {
+    return jsonResponse(500, { error: "Missing GEMINI_API_KEY in Netlify environment variables" });
+  }
+
+  let imageData = String(body.image || "").trim();
+  let mimeType = String(body.mimeType || "").trim().toLowerCase();
+  const dataUrlMatch = imageData.match(/^data:([^;,]+);base64,(.*)$/s);
+  if (dataUrlMatch) {
+    if (!mimeType) mimeType = dataUrlMatch[1].toLowerCase();
+    imageData = dataUrlMatch[2];
+  }
+  imageData = imageData.replace(/\s+/g, "");
+  if (mimeType === "image/jpg") mimeType = "image/jpeg";
+  if (!mimeType) mimeType = "image/jpeg";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+    return jsonResponse(415, { error: "Receipt photo must be a JPEG, PNG or WebP image." });
+  }
+  if (!imageData || imageData.length < 100) {
+    return jsonResponse(400, { error: "Receipt image data is missing or invalid." });
+  }
+  if (imageData.length > 12000000) {
+    return jsonResponse(413, { error: "Receipt image is too large. Please take a smaller photo." });
+  }
+  if (!/^[A-Za-z0-9+/=]+$/.test(imageData)) {
+    return jsonResponse(400, { error: "Receipt image data is invalid." });
+  }
+
+  const receiptToday = isValidDateStr(body.today) ? body.today : today;
+  const prompt = `Read this receipt image and extract the purchase.
+Today's date is ${receiptToday}. Default currency: ${currency}.
+Return ONLY a JSON object with exact keys: merchant (string, shop name if visible else ""), date (YYYY-MM-DD, the receipt date else ${receiptToday}), currency (one of: ${VALID_CURRENCIES.join(", ")}; use ${currency} if not stated), total (number, the amount paid if readable else 0), items (array of objects with exact keys: date (YYYY-MM-DD), item (short string), amount (number, the line total for that item), category (string), currency (string)).
+Rules: use only what is visible; do not invent items or prices. Amounts are plain numbers without symbols or thousands separators. Expand shorthand like "15k" to 15000. Pick category from: ${VALID_CATEGORIES.join(", ")}.`;
+
+  const preferredModel = getEnv("GEMINI_VISION_MODEL") || getEnv("GEMINI_MODEL") || "gemini-3.5-flash-lite";
+  const modelAttempts = [...new Set([preferredModel, "gemini-2.5-flash"])];
+  let data = null;
+  let lastStatus = 502;
+  let lastError = "Gemini API error";
+  for (const model of modelAttempts) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: imageData } }] }],
+          generationConfig: { responseMimeType: "application/json" },
+        }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        lastStatus = res.status;
+        lastError = payload?.error?.message || "Gemini API error";
+        continue;
+      }
+      data = payload;
+      break;
+    } catch (err) {
+      lastStatus = 500;
+      lastError = err.message || "Failed to read receipt";
+    }
+  }
+  if (!data) {
+    return jsonResponse(lastStatus, { error: lastError });
+  }
+
+  try {
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+    const cleaned = String(rawText).replace(/```(?:json)?/gi, "").trim();
+    const parsedRaw = JSON.parse(cleaned);
+    const parsed = Array.isArray(parsedRaw) ? { items: parsedRaw } : (parsedRaw || {});
+    const receiptDate = isValidDateStr(parsed.date) ? parsed.date : receiptToday;
+    const receiptCurrency = VALID_CURRENCIES.includes(parsed.currency) ? parsed.currency : currency;
+    const items = sanitizeItems(Array.isArray(parsed.items) ? parsed.items : [], receiptDate, receiptCurrency);
+    const merchant = String(parsed.merchant || "").replace(/\s+/g, " ").trim().slice(0, 80);
+    const totalRaw = Number(parsed.total);
+    const total = Number.isFinite(totalRaw) && totalRaw > 0 ? totalRaw : items.reduce((sum, it) => sum + it.amount, 0);
+    return jsonResponse(200, { items, merchant, date: receiptDate, currency: receiptCurrency, total });
+  } catch (err) {
+    return jsonResponse(500, { error: err.message || "Failed to read receipt" });
+  }
+}
+
 export default async (req) => {
   if (req.method !== "POST") {
     return jsonResponse(405, { error: "Method Not Allowed" });
@@ -84,6 +177,9 @@ export default async (req) => {
   const currency = VALID_CURRENCIES.includes(body.currency) ? body.currency : "NGN";
   const today = isValidDateStr(body.today) ? body.today : new Date().toISOString().split("T")[0];
   const clientApiKey = String(body.apiKey || "").trim();
+  if (typeof body.image === "string" && body.image.trim().length > 0) {
+    return handleReceipt(req, body, today, currency, clientApiKey);
+  }
 
   if (!text) {
     return jsonResponse(400, { error: "Missing expense text" });
