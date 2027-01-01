@@ -1,12 +1,12 @@
 {
-  "name": "SpendNote — Natural-Language Expense Tracker",
+  "name": "SpendNote \u2014 Natural-Language Expense Tracker",
   "short_name": "SpendNote",
   "description": "Document what you spent in natural language and see it analysed.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0b0e14",
-  "theme_color": "#0b0e14",
+  "background_color": "#f6f7f8",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/icons/icon-192.png",
