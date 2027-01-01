@@ -735,10 +735,28 @@
       let displayName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "").trim() || email.split("@")[0] || "there";
       currentUser = { email, name: displayName, id: user.id, mode: "cloud" };
       try {
-        const { data: profile } = await supabaseClient.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
-        if (profile?.display_name) displayName = profile.display_name;
+        const metaName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "").trim();
+        let pendingName = "";
+        let pendingAt = 0;
+        try {
+          const pending = JSON.parse(safeStorage.get(`sn_pending_profile_name_${user.id}`) || "null");
+          if (pending?.name) { pendingName = String(pending.name).trim().slice(0, 80); pendingAt = Number(pending.at || 0) || 0; }
+        } catch {}
+        const { data: profile } = await supabaseClient.from("profiles").select("display_name, updated_at").eq("id", user.id).maybeSingle();
+        const candidates = [];
+        if (metaName) candidates.push({ name: metaName, at: Date.parse(user.updated_at || "") || 0 });
+        if (profile?.display_name) candidates.push({ name: String(profile.display_name).trim(), at: Date.parse(profile.updated_at || "") || 0 });
+        if (pendingName) candidates.push({ name: pendingName, at: pendingAt });
+        candidates.sort((a, b) => b.at - a.at);
+        if (candidates.length) displayName = candidates[0].name;
         currentUser.name = displayName;
-        await supabaseClient.from("profiles").upsert({ id: user.id, email, display_name: displayName });
+        const { error: upsertError } = await supabaseClient.from("profiles").upsert({ id: user.id, email, display_name: displayName });
+        if (!upsertError) {
+          safeStorage.remove(`sn_pending_profile_name_${user.id}`);
+          if (metaName && metaName !== displayName) {
+            try { await supabaseClient.auth.updateUser({ data: { display_name: displayName } }); } catch {}
+          }
+        }
       } catch {}
       safeStorage.set("sn_session", JSON.stringify(currentUser));
       const users = getUsers(); users[email] = { name: displayName }; saveUsers(users);
@@ -2257,12 +2275,16 @@ function editExpenseById(id) {
         users[currentUser.email] = { ...(users[currentUser.email] || {}), name: newName };
         saveUsers(users);
         if (isCloud()) {
-          try {
-            const { error } = await supabaseClient.from("profiles").upsert({ id: cloudUserId, email: currentUser.email, display_name: newName });
-            if (error) throw error;
-            const { error: metaError } = await supabaseClient.auth.updateUser({ data: { display_name: newName } });
-            if (metaError) throw metaError;
-          } catch { cloudNote = " \u2014 will sync to cloud next sign-in"; }
+          let profileOk = false;
+          let metaOk = false;
+          try { const { error } = await supabaseClient.from("profiles").upsert({ id: cloudUserId, email: currentUser.email, display_name: newName }); profileOk = !error; } catch {}
+          try { const { error: metaError } = await supabaseClient.auth.updateUser({ data: { display_name: newName } }); metaOk = !metaError; } catch {}
+          if (profileOk && metaOk) {
+            safeStorage.remove(`sn_pending_profile_name_${cloudUserId}`);
+          } else {
+            safeStorage.set(`sn_pending_profile_name_${cloudUserId}`, JSON.stringify({ name: newName, at: Date.now() }));
+            cloudNote = (profileOk || metaOk) ? " \u2014 will finish syncing next sign-in" : " \u2014 will sync to cloud next sign-in";
+          }
         }
         syncProfile();
         showToast(`Profile saved${cloudNote}`);
