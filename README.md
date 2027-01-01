@@ -90,8 +90,15 @@ See `.env.example`. Never commit a real `.env` file — it's git-ignored.
    `SUPABASE_URL` and `SUPABASE_ANON_KEY` (values from Supabase
    **Settings → API**; the frontend already ships with the project's
    publishable key). Redeploy so the parse function picks them up.
-4. Create an account in the app. If email confirmation is enabled in
-   Supabase Auth settings, confirm via the email link, then sign in.
+4. In Supabase (**Authentication → URL Configuration**) set the **Site URL**
+   to your production address (e.g. `https://spendnoter.netlify.app`) and add
+   it to **Redirect URLs** as `https://spendnoter.netlify.app/**`. Without
+   this, confirmation emails redirect to the default
+   `http://localhost:3000` and the app's `emailRedirectTo` (its own origin)
+   is ignored as not allowlisted.
+5. Create an account in the app. If email confirmation is enabled in
+   Supabase Auth settings, confirm via the email link — it should land back
+   on the app already signed in — then sign in if prompted.
 
 Signed-in users' expenses/budget sync to Postgres (with an on-device cache
 and a pending-sync queue for offline edits). Guest mode never leaves the
