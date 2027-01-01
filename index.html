@@ -28,13 +28,13 @@
         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center font-bold text-slate-950 text-lg">$</div>
         <div>
           <h1 class="text-xl font-bold tracking-tight">SpendNote</h1>
-          <p class="text-xs text-slate-400">Write what you spent on. AI handles the rest.</p>
+          <p class="text-xs text-slate-400">Document what you spent on in natural language. We handles the analysis.</p>
         </div>
       </div>
 
       <div class="flex bg-slate-900/80 p-1 rounded-xl mb-5 border border-white/5">
-        <button id="auth-tab-login" class="flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300">Sign In</button>
-        <button id="auth-tab-signup" class="flex-1 py-2 text-xs font-medium rounded-lg text-slate-400">Create Account</button>
+        <button id="auth-tab-login" type="button" class="flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300">Sign In</button>
+        <button id="auth-tab-signup" type="button" class="flex-1 py-2 text-xs font-medium rounded-lg text-slate-400">Create Account</button>
       </div>
 
       <form id="auth-form" class="space-y-3">
@@ -52,14 +52,14 @@
         </div>
         <p id="auth-error" class="text-xs text-rose-400 hidden"></p>
         <button id="auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Sign In</button>
+        <button id="guest-btn" type="button" class="w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-medium transition">Continue as Guest (Local)</button>
       </form>
-      <p class="text-[11px] text-slate-500 text-center mt-4">Accounts are stored privately in this browser.</p>
+      <p class="text-[11px] text-slate-500 text-center mt-4">Local browser storage only (no cloud DB yet).</p>
     </div>
   </div>
 
   <!-- MAIN APP -->
   <div id="app-screen" class="hidden min-h-screen flex flex-col">
-    <!-- HEADER -->
     <header class="sticky top-0 z-20 bg-[#0b0e14]/90 backdrop-blur-md border-b border-white/5 px-3 sm:px-6 py-3">
       <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 shrink-0">
@@ -68,15 +68,15 @@
         </div>
 
         <nav class="flex items-center bg-slate-900/80 p-1 rounded-xl border border-white/5 shrink-0">
-          <button id="nav-log" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap">Log</button>
-          <button id="nav-dashboard" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap">Dashboard</button>
+          <button id="nav-log" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap">Log</button>
+          <button id="nav-dashboard" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap">Dashboard</button>
         </nav>
 
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="open-settings" title="Settings" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition shrink-0">
+          <button id="open-settings" type="button" title="Settings" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 transition shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
-          <button id="sign-out-btn" title="Sign out" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
+          <button id="sign-out-btn" type="button" title="Sign out" class="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-medium transition flex items-center gap-1.5 whitespace-nowrap shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"/></svg>
             <span class="hidden sm:inline">Sign out</span>
           </button>
@@ -84,24 +84,18 @@
       </div>
     </header>
 
-    <!-- PAGE 1: LOG (BOTTOM-ANCHORED GEMINI COMPOSER) -->
     <main id="view-log" class="flex-1 flex flex-col max-w-3xl w-full mx-auto px-4 pt-6 pb-4">
       <div class="text-center mb-4">
         <p id="greeting-sub" class="text-[11px] uppercase tracking-[0.2em] text-indigo-400 font-semibold mb-1">Welcome back</p>
         <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">What did you spend on?</h2>
       </div>
-
-      <!-- Inline session feed -->
       <div id="session-feed" class="flex-1 overflow-y-auto space-y-2.5 pb-4"></div>
-
-      <!-- Bottom composer -->
       <div class="sticky bottom-0 pt-2 pb-2 bg-gradient-to-t from-[#0b0e14] via-[#0b0e14] to-transparent">
         <div class="flex flex-wrap justify-center gap-2 mb-3">
-          <button class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"3500 on lunch and 1200 for keke"</button>
-          <button class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"bought 15k groceries yesterday"</button>
-          <button class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"netflix 7000"</button>
+          <button type="button" class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"3500 on lunch and 1200 for keke"</button>
+          <button type="button" class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"bought 15k groceries yesterday"</button>
+          <button type="button" class="example-chip chip px-3 py-1.5 rounded-full text-xs text-slate-300 transition">"netflix 7000"</button>
         </div>
-
         <form id="expense-form" class="card rounded-3xl p-2 pl-4 flex items-end gap-2 shadow-2xl border-white/10 focus-within:border-indigo-500/60 transition">
           <textarea id="expense-input" rows="1" placeholder="Write what you spent on, easily..." class="flex-1 bg-transparent text-sm sm:text-base text-white placeholder-slate-500 outline-none resize-none py-2.5 max-h-32"></textarea>
           <button id="send-btn" type="submit" aria-label="Log expense" class="w-10 h-10 rounded-full bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-white flex items-center justify-center shrink-0 transition mb-0.5">
@@ -113,9 +107,7 @@
       </div>
     </main>
 
-    <!-- PAGE 2: DASHBOARD -->
     <main id="view-dashboard" class="hidden flex-1 max-w-3xl w-full mx-auto px-4 py-6 space-y-5">
-      <!-- Summary Banner -->
       <div class="card rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p class="text-xs text-slate-400 mb-1">Total Spent This Month</p>
@@ -128,34 +120,27 @@
             <option value="USD">$ USD</option>
             <option value="GBP">£ GBP</option>
           </select>
-          <button id="export-csv-btn" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20 text-xs font-medium transition">Export CSV</button>
-          <button id="clear-all-btn" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition">Clear All</button>
+          <button id="export-csv-btn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/20 text-xs font-medium transition">Export CSV</button>
+          <button id="clear-all-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition">Clear All</button>
         </div>
       </div>
 
-      <!-- Charts -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="card rounded-3xl p-5">
           <h3 class="text-sm font-semibold mb-4">Spending by Category</h3>
-          <div class="h-56 relative flex items-center justify-center">
-            <canvas id="doughnut-chart"></canvas>
-          </div>
+          <div class="h-56 relative flex items-center justify-center"><canvas id="doughnut-chart"></canvas></div>
         </div>
         <div class="card rounded-3xl p-5">
           <h3 class="text-sm font-semibold mb-4">Category Totals</h3>
-          <div class="h-56 relative">
-            <canvas id="bar-chart"></canvas>
-          </div>
+          <div class="h-56 relative"><canvas id="bar-chart"></canvas></div>
         </div>
       </div>
 
-      <!-- Category Breakdown -->
       <div class="card rounded-3xl p-5">
         <h3 class="text-sm font-semibold mb-3">Breakdown</h3>
         <div id="category-breakdown" class="space-y-2.5 text-sm"></div>
       </div>
 
-      <!-- Recent Expenses -->
       <div class="card rounded-3xl p-5">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-sm font-semibold">Recent Expenses</h3>
@@ -166,12 +151,11 @@
     </main>
   </div>
 
-  <!-- SETTINGS MODAL (Optional BYOK) -->
   <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="card w-full max-w-sm rounded-3xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-semibold text-base">Settings</h3>
-        <button id="close-settings" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+        <button id="close-settings" type="button" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
       <div>
         <label class="block text-xs text-slate-300 font-medium mb-1">Optional: Your own Gemini API key</label>
@@ -179,54 +163,45 @@
         <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-900 border border-white/10 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
       </div>
       <div class="flex gap-2 justify-end">
-        <button id="save-settings" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Save</button>
+        <button id="save-settings" type="button" class="px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold">Save</button>
       </div>
     </div>
   </div>
 
-  <!-- CONFIRM CLEAR MODAL -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="card w-full max-w-xs rounded-3xl p-5 space-y-4 text-center">
       <h3 class="font-semibold text-base">Clear all expenses?</h3>
       <p class="text-xs text-slate-400">This deletes all logged entries for your account in this browser.</p>
       <div class="flex gap-2">
-        <button id="cancel-clear" class="flex-1 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium">Cancel</button>
-        <button id="confirm-clear" class="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">Clear All</button>
+        <button id="cancel-clear" type="button" class="flex-1 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium">Cancel</button>
+        <button id="confirm-clear" type="button" class="flex-1 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">Clear All</button>
       </div>
     </div>
   </div>
 
   <script>
     const SYMBOLS = { NGN: "₦", USD: "$", GBP: "£" };
-    const CAT_COLORS = {
-      Food: "#10b981",
-      Transport: "#38bdf8",
-      Bills: "#f59e0b",
-      Shopping: "#a855f7",
-      Health: "#f43f5e",
-      Fun: "#ec4899",
-      Other: "#64748b",
+    const CAT_COLORS = { Food: "#10b981", Transport: "#38bdf8", Bills: "#f59e0b", Shopping: "#a855f7", Health: "#f43f5e", Fun: "#ec4899", Other: "#64748b" };
+    let currentUser = null, authMode = "login", doughnutChart = null, barChart = null;
+
+    const safeStorage = {
+      get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+      remove(k) { try { localStorage.removeItem(k); } catch {} }
     };
 
-    let currentUser = null;
-    let authMode = "login";
-    let doughnutChart = null;
-    let barChart = null;
-
-    const getUsers = () => JSON.parse(localStorage.getItem("sn_users") || "{}");
-    const saveUsers = (u) => localStorage.setItem("sn_users", JSON.stringify(u));
-    const userKey = (suffix) => `sn_${currentUser.email}_${suffix}`;
-    const getExpenses = () => JSON.parse(localStorage.getItem(userKey("expenses")) || "[]");
-    const saveExpenses = (arr) => localStorage.setItem(userKey("expenses"), JSON.stringify(arr));
-    const getCurrency = () => localStorage.getItem(userKey("currency")) || "NGN";
-    const saveCurrency = (c) => localStorage.setItem(userKey("currency"), c);
-    const getByok = () => localStorage.getItem(userKey("byok")) || "";
-    const saveByok = (k) => localStorage.setItem(userKey("byok"), k);
-
+    const getUsers = () => JSON.parse(safeStorage.get("sn_users") || "{}");
+    const saveUsers = (u) => safeStorage.set("sn_users", JSON.stringify(u));
+    const userKey = (suffix) => `sn_${(currentUser?.email || "guest").toLowerCase()}_${suffix}`;
+    const getExpenses = () => JSON.parse(safeStorage.get(userKey("expenses")) || "[]");
+    const saveExpenses = (arr) => safeStorage.set(userKey("expenses"), JSON.stringify(arr));
+    const getCurrency = () => safeStorage.get(userKey("currency")) || "NGN";
+    const saveCurrency = (c) => safeStorage.set(userKey("currency"), c);
+    const getByok = () => safeStorage.get(userKey("byok")) || "";
+    const saveByok = (k) => safeStorage.set(userKey("byok"), k);
     const fmt = (n, cur = getCurrency()) => `${SYMBOLS[cur] || ""}${Number(n || 0).toLocaleString()}`;
     const todayStr = () => new Date().toISOString().split("T")[0];
 
-    // --- AUTH ---
     const authScreen = document.getElementById("auth-screen");
     const appScreen = document.getElementById("app-screen");
     const authTabLogin = document.getElementById("auth-tab-login");
@@ -251,8 +226,16 @@
       }
     }
 
-    authTabLogin.onclick = () => setAuthMode("login");
-    authTabSignup.onclick = () => setAuthMode("signup");
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#auth-tab-login")) setAuthMode("login");
+      if (e.target.closest("#auth-tab-signup")) setAuthMode("signup");
+    });
+
+    document.getElementById("guest-btn").onclick = () => {
+      currentUser = { email: "guest@local", name: "Guest" };
+      safeStorage.set("sn_session", JSON.stringify(currentUser));
+      bootApp();
+    };
 
     document.getElementById("auth-form").onsubmit = (e) => {
       e.preventDefault();
@@ -272,24 +255,23 @@
         currentUser = { email, name };
       } else {
         if (!users[email] || users[email].password !== password) {
-          authError.textContent = "Incorrect email or password.";
+          authError.textContent = "Incorrect email or password. Try Create Account or Guest.";
           authError.classList.remove("hidden");
           return;
         }
         currentUser = { email, name: users[email].name };
       }
-      localStorage.setItem("sn_session", JSON.stringify(currentUser));
+      safeStorage.set("sn_session", JSON.stringify(currentUser));
       bootApp();
     };
 
     document.getElementById("sign-out-btn").onclick = () => {
-      localStorage.removeItem("sn_session");
+      safeStorage.remove("sn_session");
       currentUser = null;
       appScreen.classList.add("hidden");
       authScreen.classList.remove("hidden");
     };
 
-    // --- NAVIGATION ---
     const viewLog = document.getElementById("view-log");
     const viewDash = document.getElementById("view-dashboard");
     const navLog = document.getElementById("nav-log");
@@ -305,4 +287,168 @@
         viewLog.classList.add("hidden");
         viewDash.classList.remove("hidden");
         navDash.className = "px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-300 whitespace-nowrap";
-        nav
+        navLog.className = "px-3 py-1.5 text-xs font-medium rounded-lg text-slate-400 hover:text-white whitespace-nowrap";
+        renderDashboard();
+      }
+    }
+
+    navLog.onclick = () => showTab("log");
+    navDash.onclick = () => showTab("dashboard");
+
+    function guessCategory(text) {
+      const t = text.toLowerCase();
+      if (/lunch|dinner|breakfast|food|rice|gala|grocer|snack|shawarma|pizza|coffee|drink|water/.test(t)) return "Food";
+      if (/keke|bolt|uber|bus|fuel|petrol|transport|fare|taxi|flight/.test(t)) return "Transport";
+      if (/netflix|data|airtime|mtn|airtel|light|nepa|phcn|rent|sub|bill|wifi/.test(t)) return "Bills";
+      if (/shoe|shirt|cloth|bag|phone|laptop|shop|buy|bought|amazon|jumia/.test(t)) return "Shopping";
+      if (/drug|pharmacy|gym|hospital|health|med|doctor/.test(t)) return "Health";
+      if (/cinema|movie|game|party|club|fun|date/.test(t)) return "Fun";
+      return "Other";
+    }
+
+    function localParse(raw) {
+      const cleaned = raw.replace(/[₦$£,]/g, "").trim();
+      const m = cleaned.match(/(\d+(?:\.\d+)?)\s*(k)?/i);
+      if (!m) return null;
+      const amount = parseFloat(m[1]) * (m[2] ? 1000 : 1);
+      const item = cleaned.replace(m[0], "").replace(/\b(on|for|spent|bought|paid)\b/gi, "").trim() || "Expense";
+      return [{ date: todayStr(), item: item.charAt(0).toUpperCase() + item.slice(1), amount, category: guessCategory(item) }];
+    }
+
+    function shouldUseAI(text) {
+      return text.trim().split(/\s+/).length > 4 || /\b(and|plus|then)\b|,|&/i.test(text) || /\b(yesterday|last|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(text);
+    }
+
+    async function parseExpenseText(text) {
+      const status = document.getElementById("parse-status");
+      if (!shouldUseAI(text)) {
+        const local = localParse(text);
+        if (local) { status.textContent = "Logged instantly"; return local; }
+      }
+      status.textContent = "Parsing with AI...";
+      try {
+        const res = await fetch("/.netlify/functions/parse", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, currency: getCurrency(), today: todayStr(), apiKey: getByok() || undefined }),
+        });
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.items) && data.items.length > 0) {
+          status.textContent = `Logged ${data.items.length} item${data.items.length > 1 ? "s" : ""} with AI`;
+          return data.items;
+        }
+      } catch {}
+      const fallback = localParse(text);
+      status.textContent = fallback ? "Logged via quick fallback" : "Could not detect an amount. Try: 3500 lunch";
+      return fallback;
+    }
+
+    const input = document.getElementById("expense-input");
+    const sendBtn = document.getElementById("send-btn");
+    const sendIcon = document.getElementById("send-icon");
+    const sendSpinner = document.getElementById("send-spinner");
+    const sessionFeed = document.getElementById("session-feed");
+
+    input.addEventListener("input", () => {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 128) + "px";
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("expense-form").requestSubmit(); }
+    });
+    document.querySelectorAll(".example-chip").forEach((chip) => {
+      chip.onclick = () => { input.value = chip.textContent.replace(/^"|"$/g, ""); input.focus(); };
+    });
+
+    function appendToFeed(items) {
+      items.forEach((it) => {
+        const color = CAT_COLORS[it.category] || CAT_COLORS.Other;
+        const el = document.createElement("div");
+        el.className = "card rounded-2xl px-4 py-3 flex items-center justify-between gap-3";
+        el.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span><div class="min-w-0"><p class="text-sm font-medium truncate">${it.item}</p><p class="text-[11px] text-slate-400">${it.category} · ${it.date}</p></div></div><span class="text-sm font-semibold text-white shrink-0">${fmt(it.amount)}</span>`;
+        sessionFeed.appendChild(el);
+      });
+      sessionFeed.scrollTop = sessionFeed.scrollHeight;
+    }
+
+    document.getElementById("expense-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const raw = input.value.trim();
+      if (!raw) return;
+      sendBtn.disabled = true; sendIcon.classList.add("hidden"); sendSpinner.classList.remove("hidden");
+      const items = await parseExpenseText(raw);
+      if (items && items.length) {
+        const stamped = items.map((it) => ({ id: Date.now() + Math.random(), date: it.date || todayStr(), item: it.item || "Expense", amount: Number(it.amount) || 0, category: CAT_COLORS[it.category] ? it.category : "Other" }));
+        saveExpenses([...stamped, ...getExpenses()]);
+        appendToFeed(stamped);
+        input.value = ""; input.style.height = "auto";
+      }
+      sendBtn.disabled = false; sendIcon.classList.remove("hidden"); sendSpinner.classList.add("hidden");
+    };
+
+    function renderDashboard() {
+      const expenses = getExpenses(), cur = getCurrency();
+      document.getElementById("currency-select").value = cur;
+      const thisMonth = todayStr().slice(0, 7);
+      const monthItems = expenses.filter((e) => (e.date || "").startsWith(thisMonth));
+      const monthTotal = monthItems.reduce((s, e) => s + Number(e.amount || 0), 0);
+      document.getElementById("dash-month-total").textContent = fmt(monthTotal, cur);
+      document.getElementById("dash-stats").textContent = `${monthItems.length} entr${monthItems.length === 1 ? "y" : "ies"} this month · ${expenses.length} total`;
+      document.getElementById("entry-count-badge").textContent = `${expenses.length} items`;
+
+      const totals = {};
+      expenses.forEach((e) => { totals[e.category] = (totals[e.category] || 0) + Number(e.amount || 0); });
+      const labels = Object.keys(totals), values = Object.values(totals), colors = labels.map((l) => CAT_COLORS[l] || CAT_COLORS.Other);
+      const grandTotal = values.reduce((a, b) => a + b, 0) || 1;
+
+      document.getElementById("category-breakdown").innerHTML = labels.length
+        ? labels.sort((a, b) => totals[b] - totals[a]).map((cat) => {
+            const pct = Math.round((totals[cat] / grandTotal) * 100);
+            return `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="text-slate-300">${cat}</span><span class="font-medium">${fmt(totals[cat], cur)} (${pct}%)</span></div><div class="w-full h-1.5 bg-white/5 rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%; background:${CAT_COLORS[cat] || CAT_COLORS.Other}"></div></div></div>`;
+          }).join("")
+        : `<p class="text-xs text-slate-500">No expenses logged yet.</p>`;
+
+      if (typeof Chart !== "undefined") {
+        if (doughnutChart) doughnutChart.destroy();
+        if (barChart) barChart.destroy();
+        doughnutChart = new Chart(document.getElementById("doughnut-chart"), { type: "doughnut", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { color: "#94a3b8", boxWidth: 10, font: { size: 11 } } } } } });
+        barChart = new Chart(document.getElementById("bar-chart"), { type: "bar", data: { labels, datasets: [{ data: values, backgroundColor: colors, borderRadius: 8 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } }, y: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(255,255,255,0.05)" } } } } });
+      }
+
+      document.getElementById("expense-list").innerHTML = expenses.length
+        ? expenses.map((e) => `<div class="flex items-center justify-between bg-white/[0.03] rounded-2xl px-3.5 py-2.5 gap-2"><div class="min-w-0"><p class="text-sm font-medium truncate">${e.item}</p><p class="text-[11px] text-slate-400">${e.date} · <span style="color:${CAT_COLORS[e.category] || '#94a3b8'}">${e.category}</span></p></div><div class="flex items-center gap-3 shrink-0"><span class="text-sm font-semibold">${fmt(e.amount, cur)}</span><button type="button" onclick="deleteExpense(${e.id})" class="text-slate-500 hover:text-rose-400 text-lg leading-none">&times;</button></div></div>`).join("")
+        : `<p class="text-xs text-slate-500">Nothing logged yet. Switch to Log to add your first expense.</p>`;
+    }
+
+    window.deleteExpense = (id) => { saveExpenses(getExpenses().filter((e) => e.id !== id)); renderDashboard(); };
+    document.getElementById("currency-select").onchange = (e) => { saveCurrency(e.target.value); renderDashboard(); };
+    document.getElementById("export-csv-btn").onclick = () => {
+      const rows = [["Date", "Item", "Category", "Amount"]];
+      getExpenses().forEach((e) => rows.push([e.date, `"${String(e.item).replace(/"/g, '""')}"`, e.category, e.amount]));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" }));
+      a.download = `spendnote-${todayStr()}.csv`; a.click();
+    };
+
+    document.getElementById("clear-all-btn").onclick = () => document.getElementById("confirm-modal").classList.remove("hidden");
+    document.getElementById("cancel-clear").onclick = () => document.getElementById("confirm-modal").classList.add("hidden");
+    document.getElementById("confirm-clear").onclick = () => { saveExpenses([]); sessionFeed.innerHTML = ""; document.getElementById("confirm-modal").classList.add("hidden"); renderDashboard(); };
+    document.getElementById("open-settings").onclick = () => { document.getElementById("byok-input").value = getByok(); document.getElementById("settings-modal").classList.remove("hidden"); };
+    document.getElementById("close-settings").onclick = () => document.getElementById("settings-modal").classList.add("hidden");
+    document.getElementById("save-settings").onclick = () => { saveByok(document.getElementById("byok-input").value.trim()); document.getElementById("settings-modal").classList.add("hidden"); };
+
+    function bootApp() {
+      authScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+      document.getElementById("greeting-sub").textContent = `Welcome back, ${currentUser.name}`;
+      sessionFeed.innerHTML = "";
+      showTab("log");
+    }
+
+    try {
+      const saved = safeStorage.get("sn_session");
+      if (saved) { currentUser = JSON.parse(saved); if (currentUser?.email) bootApp(); }
+    } catch {}
+  </script>
+</body>
+</html>
