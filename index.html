@@ -555,7 +555,7 @@
     const getUsers = () => JSON.parse(safeStorage.get("sn_users") || "{}");
     const saveUsers = (u) => safeStorage.set("sn_users", JSON.stringify(u));
     const userKey = (suffix) => `sn_${(currentUser?.email || "account").toLowerCase()}_${suffix}`;
-    const getExpenses = () => JSON.parse(safeStorage.get(userKey("expenses")) || "[]");
+    const getExpenses = () => { try { const v = JSON.parse(safeStorage.get(userKey("expenses")) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
     const saveExpenses = (arr) => safeStorage.set(userKey("expenses"), JSON.stringify(arr));
     const getCurrency = () => safeStorage.get(userKey("currency")) || "NGN";
     const saveCurrency = (c) => safeStorage.set(userKey("currency"), c);
@@ -647,7 +647,7 @@
     async function cloudFetchExpenses() {
       const { data, error } = await supabaseClient.from("expenses").select("*").eq("user_id", cloudUserId).order("expense_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000);
       if (error) throw error;
-      return (data || []).map(rowToExpense);
+      return (Array.isArray(data) ? data : []).map(rowToExpense);
     }
     async function cloudFetchBudget() {
       const { data, error } = await supabaseClient.from("budgets").select("*").eq("user_id", cloudUserId).maybeSingle();
@@ -1036,7 +1036,7 @@
       if (!supabaseClient?.storage || !cloudUserId) return;
       const { data: list, error } = await supabaseClient.storage.from("receipts").list(cloudUserId, { limit: 1000 });
       if (error) throw error;
-      const paths = (list || []).filter((f) => f?.name && f?.id !== null && f?.id !== undefined).map((f) => `${cloudUserId}/${f.name}`);
+      const paths = (Array.isArray(list) ? list : []).filter((f) => f?.name && f?.id !== null && f?.id !== undefined).map((f) => `${cloudUserId}/${f.name}`);
       if (paths.length) {
         const { error: removeError } = await supabaseClient.storage.from("receipts").remove(paths);
         if (removeError) throw removeError;
@@ -1480,7 +1480,9 @@
       receiptItemsEl.addEventListener("input", () => updateReceiptTotal());
     }
     document.getElementById("receipt-save-btn").onclick = () => {
-      const clean = sanitizeItems(collectReceiptItems().map((r) => ({ ...r, source: "receipt", receipt_path: pendingReceiptPath })));
+      let collected = [];
+      try { collected = collectReceiptItems(); } catch { collected = []; }
+      const clean = sanitizeItems(collected.map((r) => ({ ...r, source: "receipt", receipt_path: pendingReceiptPath })));
       if (!clean.length) { showReceiptError("Add at least one item with an amount greater than 0."); return; }
       const merchant = pendingReceiptMerchant;
       const items = clean.map((it) => {
