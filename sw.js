@@ -1,4 +1,4 @@
-const CACHE = "spendnote-v11";
+const CACHE = "spendnote-v12";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -21,7 +21,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // e.g. exchange-rate API: network only
-  if (url.pathname.startsWith("/.netlify/functions/")) return; // AI parsing: network only, never cache
+  if (url.pathname.startsWith("/.netlify/functions/")) return; // Assistant parsing: network only, never cache
 
   if (request.mode === "navigate") {
     // Fresh HTML when online, cached shell when offline.
