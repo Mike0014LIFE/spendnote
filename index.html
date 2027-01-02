@@ -742,6 +742,7 @@
       if (cloudSessionEnteredFor === user.id) return;
       cloudSessionEnteredFor = user.id;
       cloudUserId = user.id;
+      touchSessionActivity(true);
       const email = String(user.email || "").toLowerCase();
       let displayName = String(user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || "").trim() || email.split("@")[0] || "there";
       currentUser = { email, name: displayName, id: user.id, mode: "cloud" };
@@ -989,11 +990,39 @@
       }
     };
 
+    const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+    const SESSION_ACTIVITY_KEY = "sn_last_activity_at";
+    function touchSessionActivity(force) {
+      if (!isCloud()) return;
+      try {
+        const now = Date.now();
+        const last = Number(safeStorage.get(SESSION_ACTIVITY_KEY) || 0);
+        if (!force && last && now - last < 5000) return;
+        safeStorage.set(SESSION_ACTIVITY_KEY, String(now));
+      } catch {}
+    }
+    function showSessionExpiredMessage() {
+      try {
+        const msg = "You've been signed out after 15 minutes of inactivity. Please sign in again.";
+        const el = (typeof authError !== "undefined" && authError) ? authError : document.getElementById("auth-error");
+        if (el) { el.textContent = msg; el.classList.remove("hidden"); }
+      } catch {}
+    }
+    async function enforceSessionTimeout() {
+      if (!isCloud()) return false;
+      const last = Number(safeStorage.get(SESSION_ACTIVITY_KEY) || 0);
+      if (!last) { touchSessionActivity(true); return false; }
+      if (Date.now() - last <= SESSION_TIMEOUT_MS) return false;
+      await doSignOut();
+      showSessionExpiredMessage();
+      return true;
+    }
         async function doSignOut() {
       const wasCloud = isCloud();
       cloudUserId = null;
       cloudSessionEnteredFor = null;
       safeStorage.remove("sn_session");
+      safeStorage.remove(SESSION_ACTIVITY_KEY);
       currentUser = null;
       if (wasCloud && supabaseClient) { try { await supabaseClient.auth.signOut(); } catch {} }
       document.getElementById("settings-modal").classList.add("hidden");
@@ -2414,11 +2443,28 @@ function editExpenseById(id) {
 if (supabaseClient) {
       try { supabaseClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN" && session?.user?.id && session.user.id !== cloudSessionEnteredFor) { void enterCloudSession(session.user); } }); } catch {}
     }
+    ["pointerdown", "keydown", "input", "scroll"].forEach((evt) => {
+      try { document.addEventListener(evt, () => touchSessionActivity(), { passive: true }); } catch {}
+    });
+    try { document.addEventListener("visibilitychange", () => { if (!document.hidden) void enforceSessionTimeout(); }); } catch {}
+    try {
+      const __sessionTimer = setInterval(() => { void enforceSessionTimeout(); }, 30000);
+      try { __sessionTimer?.unref?.(); } catch {}
+    } catch {}
     (async () => {
       try {
         if (supabaseClient) {
           const { data } = await supabaseClient.auth.getSession();
-          if (data.session?.user) { await enterCloudSession(data.session.user); return; }
+          if (data.session?.user) {
+            const lastActive = Number(safeStorage.get(SESSION_ACTIVITY_KEY) || 0);
+            if (lastActive && Date.now() - lastActive > SESSION_TIMEOUT_MS) {
+              try { await supabaseClient.auth.signOut(); } catch {}
+              safeStorage.remove(SESSION_ACTIVITY_KEY);
+              showSessionExpiredMessage();
+              return;
+            }
+            await enterCloudSession(data.session.user); return;
+          }
         }
       } catch {}
     })();
