@@ -591,6 +591,8 @@
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_0dcOoZwRSrzZgv8M6ffB_g_EZjh2Ld7";
     const VALID_SOURCES = ["manual", "ai", "receipt", "import", "sample"];
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let initialUrlHash = "";
+    try { initialUrlHash = String(window.location?.hash || ""); } catch {}
     let supabaseClient = null;
     try { if (window.supabase?.createClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY); } catch { supabaseClient = null; }
     let cloudUserId = null;
@@ -754,6 +756,7 @@
     async function enterCloudSession(user) {
       if (!user?.id || !supabaseClient) return;
       if (passwordRecoveryMode) return;
+      if (initialUrlHash.includes("type=recovery")) { enterPasswordRecoveryMode(); return; }
       if (cloudSessionEnteredFor === user.id) return;
       cloudSessionEnteredFor = user.id;
       cloudUserId = user.id;
@@ -1059,6 +1062,7 @@
         const { data, error } = await supabaseClient.auth.updateUser({ password: next });
         if (error) throw error;
         passwordRecoveryMode = false;
+        initialUrlHash = "";
         document.getElementById("reset-password-wrap")?.classList.add("hidden");
         document.getElementById("auth-form")?.classList.remove("hidden");
         document.getElementById("auth-tab-login")?.parentElement?.classList.remove("hidden");
@@ -2541,7 +2545,7 @@ if (supabaseClient) {
         if (supabaseClient) {
           const { data } = await supabaseClient.auth.getSession();
           if (data.session?.user) {
-            if (String(window.location?.hash || "").includes("type=recovery")) { enterPasswordRecoveryMode(); return; }
+            if (initialUrlHash.includes("type=recovery")) { enterPasswordRecoveryMode(); return; }
             const lastActive = Number(safeStorage.get(SESSION_ACTIVITY_KEY) || 0);
             if (lastActive && Date.now() - lastActive > SESSION_TIMEOUT_MS) {
               try { await supabaseClient.auth.signOut(); } catch {}
