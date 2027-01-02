@@ -59,8 +59,20 @@
           <input id="auth-password" type="password" required minlength="6" placeholder="••••••" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
         </div>
         <p id="auth-error" class="text-xs text-rose-400 hidden"></p>
+        <p id="auth-info" class="text-xs text-emerald-400 hidden"></p>
         <button id="auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Sign In</button>
+        <button id="forgot-password-btn" type="button" class="w-full text-center text-xs text-indigo-400 hover:text-indigo-300 py-1 transition">Forgot password?</button>
       </form>
+      <div id="reset-password-wrap" class="hidden space-y-3">
+        <h2 class="text-base font-bold tracking-tight">Set a new password</h2>
+        <p class="text-xs text-slate-500">Choose a new password for your account. You'll be signed in right after.</p>
+        <div>
+          <label for="reset-password-input" class="block text-xs text-slate-500 mb-1">New password</label>
+          <input id="reset-password-input" type="password" minlength="6" placeholder="At least 6 characters" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        </div>
+        <p id="reset-error" class="text-xs text-rose-400 hidden"></p>
+        <button id="reset-password-submit" type="button" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Update password</button>
+      </div>
       <p class="text-[11px] text-slate-500 text-center mt-4">Create a free account — your expenses sync securely across your devices.</p>
     </div>
   </div>
@@ -538,6 +550,7 @@
     const SYMBOLS = { NGN: "₦", USD: "$", GBP: "£" };
     const CAT_COLORS = { Food: "#10b981", Transport: "#38bdf8", Bills: "#f59e0b", Shopping: "#a855f7", Health: "#f43f5e", Fun: "#ec4899", Other: "#64748b" };
     let currentUser = null, authMode = "login", doughnutChart = null, barChart = null, selectedMonth = null;
+    let passwordRecoveryMode = false;
     let exchangeRates = null, exchangeRatesAt = 0, ratesPromise = null;
     let calCursor = null, calSelectedDay = null, expenseSearchQuery = "", recognition = null;
     const VALID_CATEGORIES = Object.keys(CAT_COLORS);
@@ -601,6 +614,7 @@
       if (m.includes("password should be") || m.includes("weak password") || m.includes("at least")) return "Password is too weak \u2014 use at least 6 characters.";
       if (m.includes("valid email")) return "Please enter a valid email address.";
       if (m.includes("failed to fetch") || m.includes("network")) return "Network problem \u2014 check your connection and try again.";
+      if (m.includes("rate limit") || m.includes("too many") || err?.status === 429) return "Too many email attempts. Please wait a few minutes and try again.";
       return String(err?.message || "Something went wrong. Please try again.");
     }
     async function getAccessToken() {
@@ -739,6 +753,7 @@
     }
     async function enterCloudSession(user) {
       if (!user?.id || !supabaseClient) return;
+      if (passwordRecoveryMode) return;
       if (cloudSessionEnteredFor === user.id) return;
       cloudSessionEnteredFor = user.id;
       cloudUserId = user.id;
@@ -937,6 +952,8 @@
     function setAuthMode(mode) {
       authMode = mode;
       authError.classList.add("hidden");
+      const __info = document.getElementById("auth-info"); if (__info) { __info.classList.add("hidden"); __info.textContent = ""; }
+      const __forgot = document.getElementById("forgot-password-btn"); if (__forgot) __forgot.classList.toggle("hidden", mode !== "login");
       if (mode === "signup") {
         authTabSignup.className = "flex-1 py-2 text-xs font-medium rounded-lg bg-indigo-500/20 text-indigo-600";
         authTabLogin.className = "flex-1 py-2 text-xs font-medium rounded-lg text-slate-500";
@@ -990,6 +1007,74 @@
       }
     };
 
+    function showAuthInfo(msg) {
+      const el = document.getElementById("auth-info");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+    function setAuthErrorText(msg) {
+      authError.textContent = msg;
+      authError.classList.remove("hidden");
+    }
+    async function sendPasswordReset() {
+      if (!supabaseClient) { setAuthErrorText("Password reset is unavailable right now. Please check your connection and try again."); return; }
+      const email = document.getElementById("auth-email").value.trim().toLowerCase();
+      if (!email) { setAuthErrorText("Enter your email above, then tap Forgot password."); try { document.getElementById("auth-email").focus?.(); } catch {} return; }
+      authError.classList.add("hidden");
+      const btn = document.getElementById("forgot-password-btn");
+      if (btn) btn.disabled = true;
+      try {
+        const redirectTo = (typeof window !== "undefined" && window.location?.origin) ? window.location.origin : undefined;
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) throw error;
+        showAuthInfo("We've emailed you a reset link. Check your inbox (and spam folder), then follow it to choose a new password.");
+      } catch (err) {
+        setAuthErrorText(friendlyAuthError(err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    function enterPasswordRecoveryMode() {
+      passwordRecoveryMode = true;
+      authScreen.classList.remove("hidden");
+      appScreen.classList.add("hidden");
+      document.getElementById("auth-form")?.classList.add("hidden");
+      document.getElementById("auth-tab-login")?.parentElement?.classList.add("hidden");
+      document.getElementById("reset-password-wrap")?.classList.remove("hidden");
+      try { document.getElementById("reset-password-input")?.focus?.(); } catch {}
+      try { window.history?.replaceState?.(null, "", window.location.pathname + window.location.search); } catch {}
+    }
+    async function submitPasswordReset() {
+      const input = document.getElementById("reset-password-input");
+      const errEl = document.getElementById("reset-error");
+      const btn = document.getElementById("reset-password-submit");
+      const showErr = (msg) => { if (errEl) { errEl.textContent = msg; errEl.classList.remove("hidden"); } };
+      if (errEl) errEl.classList.add("hidden");
+      const next = String(input?.value || "");
+      if (!next || next.length < 6) { showErr("Your new password needs at least 6 characters."); try { input?.focus?.(); } catch {} return; }
+      if (!supabaseClient) { showErr("We couldn't reach the server. Please check your connection and try again."); return; }
+      if (btn) btn.disabled = true;
+      try {
+        const { data, error } = await supabaseClient.auth.updateUser({ password: next });
+        if (error) throw error;
+        passwordRecoveryMode = false;
+        document.getElementById("reset-password-wrap")?.classList.add("hidden");
+        document.getElementById("auth-form")?.classList.remove("hidden");
+        document.getElementById("auth-tab-login")?.parentElement?.classList.remove("hidden");
+        if (input) input.value = "";
+        let user = data?.user || null;
+        if (!user?.id) { const { data: sess } = await supabaseClient.auth.getSession(); user = sess?.session?.user || null; }
+        if (user?.id) await enterCloudSession(user);
+        showToast("Password updated \u2014 welcome back");
+      } catch (err) {
+        showErr(friendlyAuthError(err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    document.getElementById("forgot-password-btn").onclick = () => { void sendPasswordReset(); };
+    document.getElementById("reset-password-submit").onclick = () => { void submitPasswordReset(); };
     const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
     const SESSION_ACTIVITY_KEY = "sn_last_activity_at";
     function touchSessionActivity(force) {
@@ -2441,7 +2526,7 @@ function editExpenseById(id) {
     try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); } catch {}
 
 if (supabaseClient) {
-      try { supabaseClient.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_IN" && session?.user?.id && session.user.id !== cloudSessionEnteredFor) { void enterCloudSession(session.user); } }); } catch {}
+      try { supabaseClient.auth.onAuthStateChange((event, session) => { if (event === "PASSWORD_RECOVERY") { enterPasswordRecoveryMode(); return; } if (event === "SIGNED_IN" && session?.user?.id && session.user.id !== cloudSessionEnteredFor) { void enterCloudSession(session.user); } }); } catch {}
     }
     ["pointerdown", "keydown", "input", "scroll"].forEach((evt) => {
       try { document.addEventListener(evt, () => touchSessionActivity(), { passive: true }); } catch {}
@@ -2456,6 +2541,7 @@ if (supabaseClient) {
         if (supabaseClient) {
           const { data } = await supabaseClient.auth.getSession();
           if (data.session?.user) {
+            if (String(window.location?.hash || "").includes("type=recovery")) { enterPasswordRecoveryMode(); return; }
             const lastActive = Number(safeStorage.get(SESSION_ACTIVITY_KEY) || 0);
             if (lastActive && Date.now() - lastActive > SESSION_TIMEOUT_MS) {
               try { await supabaseClient.auth.signOut(); } catch {}
