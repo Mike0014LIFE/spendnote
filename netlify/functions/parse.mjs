@@ -40,7 +40,7 @@ function sanitizeItems(rawItems, fallbackDate, fallbackCurrency = "NGN") {
     .filter((it) => Number.isFinite(it.amount) && it.amount > 0);
 }
 
-// Phase 2: the server's GEMINI_API_KEY is only available to signed-in
+// Cloud auth: the server's GEMINI_API_KEY is only available to signed-in
 // Supabase users. We verify the caller's access token against Supabase Auth
 // (GET /auth/v1/user) using the public publishable/anon key — no secret
 // service key is needed or stored here. Callers with their own Gemini key
@@ -69,7 +69,7 @@ async function verifySupabaseUser(req) {
 }
 
 
-// Phase 2.5: receipts. Signed-in users only (this feature writes to their
+// Receipts: Signed-in users only (this feature writes to their
 // private storage bucket). Reads a receipt photo with a vision-capable
 // Gemini model and returns sanitized items plus merchant/date/total.
 async function handleReceipt(req, body, today, currency, clientApiKey) {
@@ -194,7 +194,7 @@ export default async (req) => {
     const user = await verifySupabaseUser(req);
     if (!user) {
       return jsonResponse(401, {
-        error: "Sign in to use SpendNote AI parsing, or add your own Gemini key in Profile.",
+        error: "Sign in to use SpendNote’s assistant, or add your own Gemini key in Profile.",
       });
     }
     apiKey = String(getEnv("GEMINI_API_KEY") || "").trim();
