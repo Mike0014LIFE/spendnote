@@ -245,7 +245,6 @@
       <button type="button" data-quick="receipt" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-100 text-left text-sm text-slate-800 transition">
         <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21zM9 8h6M9 12h6"/></svg>
         Receipt / screenshot
-        <span class="ml-auto text-[9px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 border border-amber-500/20">Phase 2</span>
       </button>
     </div>
   </div>
@@ -1491,9 +1490,18 @@
       });
       const added = addExpenses(items);
       if (!added.length) { showReceiptError("Could not save those items \u2014 check the amounts and try again."); return; }
+      const receiptMonth = String(added[0].date || "").slice(0, 7);
+      let scopeNote = "";
+      if (/^\d{4}-\d{2}$/.test(receiptMonth) && receiptMonth !== getSelectedMonth()) {
+        selectedMonth = receiptMonth;
+        safeStorage.set(userKey("month"), receiptMonth);
+        calCursor = receiptMonth;
+        scopeNote = ` \u00b7 dashboard switched to ${new Date(`${receiptMonth}-02T00:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" })}`;
+      }
       receiptSaved = true;
       closeReceiptModal();
-      showToast(`Logged ${added.length} receipt expense${added.length === 1 ? "" : "s"}`);
+      refreshAllViews();
+      showToast(`Logged ${added.length} receipt expense${added.length === 1 ? "" : "s"}${scopeNote}`);
     };
 
     function loadSampleExpenses() {

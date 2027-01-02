@@ -1,4 +1,4 @@
-const CACHE = "spendnote-v10";
+const CACHE = "spendnote-v11";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
