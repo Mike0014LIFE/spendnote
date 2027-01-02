@@ -1003,7 +1003,7 @@
     }
     function showSessionExpiredMessage() {
       try {
-        const msg = "You've been signed out after 15 minutes of inactivity. Please sign in again.";
+        const msg = "Your session has time out. Please log in again.";
         const el = (typeof authError !== "undefined" && authError) ? authError : document.getElementById("auth-error");
         if (el) { el.textContent = msg; el.classList.remove("hidden"); }
       } catch {}
