@@ -60,9 +60,8 @@
         </div>
         <p id="auth-error" class="text-xs text-rose-400 hidden"></p>
         <button id="auth-submit" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-sm font-semibold transition">Sign In</button>
-        <button id="guest-btn" type="button" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition">Continue as Guest (Local)</button>
       </form>
-      <p class="text-[11px] text-slate-500 text-center mt-4">Accounts sync to the cloud. Guest mode stays on this device only.</p>
+      <p class="text-[11px] text-slate-500 text-center mt-4">Create a free account — your expenses sync securely across your devices.</p>
     </div>
   </div>
 
@@ -71,7 +70,7 @@
     <header class="sticky top-0 z-20 bg-[#f6f7f8]/90 backdrop-blur-md px-4 sm:px-6 py-3">
       <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
         <button id="profile-open-btn" type="button" class="flex items-center gap-3 min-w-0 text-left">
-          <span id="profile-avatar" class="w-11 h-11 rounded-full bg-slate-900 text-white flex items-center justify-center text-sm font-bold shrink-0">G</span>
+          <span id="profile-avatar" class="w-11 h-11 rounded-full bg-slate-900 text-white flex items-center justify-center text-sm font-bold shrink-0">S</span>
           <span class="min-w-0">
             <span id="greeting-name" class="block text-[15px] font-bold text-slate-900 leading-tight truncate">Hello</span>
             <span id="greeting-date" class="block text-[11px] text-slate-500 leading-tight truncate">Today</span>
@@ -375,9 +374,9 @@
         <div class="flex items-center gap-3.5">
           <span id="sheet-avatar" class="w-14 h-14 rounded-full bg-slate-900 text-white flex items-center justify-center text-base font-bold shrink-0">G</span>
           <div class="min-w-0 flex-1">
-            <h3 id="profile-sheet-name" class="font-bold text-base truncate">Guest</h3>
-            <p id="profile-sheet-email" class="text-xs text-slate-500 truncate">guest@local</p>
-            <p class="mt-1.5"><span id="profile-mode" class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600">Guest mode — saved on this device only</span></p>
+            <h3 id="profile-sheet-name" class="font-bold text-base truncate">User</h3>
+            <p id="profile-sheet-email" class="text-xs text-slate-500 truncate">—</p>
+            <p class="mt-1.5"><span id="profile-mode" class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600">Cloud synced across your devices</span></p>
           </div>
         </div>
         <section>
@@ -389,11 +388,11 @@
             </div>
             <div class="flex items-center justify-between gap-4 px-4 py-3">
               <span class="text-sm text-slate-600 shrink-0">Email</span>
-              <span id="profile-account-email" class="text-sm font-medium text-slate-900 truncate">guest@local</span>
+              <span id="profile-account-email" class="text-sm font-medium text-slate-900 truncate">—</span>
             </div>
             <div class="flex items-center justify-between gap-4 px-4 py-3">
               <span class="text-sm text-slate-600 shrink-0">Account type</span>
-              <span id="profile-account-type" class="text-sm font-medium text-slate-900">Guest</span>
+              <span id="profile-account-type" class="text-sm font-medium text-slate-900">Cloud account</span>
             </div>
             <div class="flex items-center justify-between gap-4 px-4 py-3">
               <span class="text-sm text-slate-600 shrink-0">Sync</span>
@@ -413,7 +412,7 @@
               <label for="password-new-input" class="block text-sm font-medium text-slate-900 mb-1.5">New password</label>
               <input id="password-new-input" type="password" autocomplete="new-password" placeholder="At least 6 characters" class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 disabled:opacity-50" />
             </div>
-            <p id="password-help" class="text-[11px] leading-relaxed text-slate-500">Passwords are for cloud accounts. Guest mode has no password — sign out and create an account to set one.</p>
+            <p id="password-help" class="text-[11px] leading-relaxed text-slate-500">Confirm your current password, then choose a new one (at least 6 characters).</p>
             <p id="password-message" class="hidden"></p>
             <button id="change-password-btn" type="button" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-semibold transition">Update password</button>
           </div>
@@ -422,7 +421,7 @@
           <h4 class="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-2">AI key</h4>
           <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
             <label for="byok-input" class="block text-sm font-medium text-slate-900">Your Gemini API key <span class="text-slate-400 font-normal">(optional)</span></label>
-            <p class="text-[11px] leading-relaxed text-slate-500">Cloud accounts use SpendNote’s built-in AI automatically when signed in. Guest mode uses this key, or the quick fallback parser.</p>
+            <p class="text-[11px] leading-relaxed text-slate-500">Signed-in accounts use SpendNote’s built-in AI automatically when signed in. Add your own Gemini key only if you want to use your own quota.</p>
             <input id="byok-input" type="password" placeholder="AIza..." class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500" />
             <button id="save-settings" type="button" class="w-full py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition">Save</button>
           </div>
@@ -555,7 +554,7 @@
 
     const getUsers = () => JSON.parse(safeStorage.get("sn_users") || "{}");
     const saveUsers = (u) => safeStorage.set("sn_users", JSON.stringify(u));
-    const userKey = (suffix) => `sn_${(currentUser?.email || "guest").toLowerCase()}_${suffix}`;
+    const userKey = (suffix) => `sn_${(currentUser?.email || "account").toLowerCase()}_${suffix}`;
     const getExpenses = () => JSON.parse(safeStorage.get(userKey("expenses")) || "[]");
     const saveExpenses = (arr) => safeStorage.set(userKey("expenses"), JSON.stringify(arr));
     const getCurrency = () => safeStorage.get(userKey("currency")) || "NGN";
@@ -943,14 +942,6 @@
       if (e.target.closest("#auth-tab-signup")) setAuthMode("signup");
     });
 
-    document.getElementById("guest-btn").onclick = () => {
-      cloudUserId = null;
-      cloudSessionEnteredFor = null;
-      currentUser = { email: "guest@local", name: "Guest", mode: "guest" };
-      safeStorage.set("sn_session", JSON.stringify(currentUser));
-      bootApp();
-    };
-
     document.getElementById("auth-form").onsubmit = async (e) => {
       e.preventDefault();
       const email = document.getElementById("auth-email").value.trim().toLowerCase();
@@ -960,7 +951,7 @@
       authSubmit.disabled = true;
       authSubmit.textContent = authMode === "signup" ? "Creating account\u2026" : "Signing in\u2026";
       try {
-        if (!supabaseClient) throw new Error("Cloud sign-in is unavailable right now \u2014 you can continue as Guest.");
+        if (!supabaseClient) throw new Error("Cloud sign-in is unavailable right now. Please check your connection and try again.");
         if (authMode === "signup") {
           const emailRedirectTo = (typeof window !== "undefined" && window.location?.origin) ? window.location.origin : undefined;
           const { data, error } = await supabaseClient.auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo } });
@@ -1002,11 +993,10 @@
     }
     let deleteMode = "data";
     function syncDangerZoneControls() {
-      const cloud = isCloud();
       const dataBtn = document.getElementById("delete-data-btn");
       const accountBtn = document.getElementById("delete-account-btn");
-      if (dataBtn) dataBtn.disabled = !cloud;
-      if (accountBtn) accountBtn.disabled = !cloud;
+      if (dataBtn) dataBtn.disabled = false;
+      if (accountBtn) accountBtn.disabled = false;
     }
     function setDeleteError(msg) {
       const el = document.getElementById("delete-error");
@@ -1069,11 +1059,11 @@
       safeStorage.remove(userKey("budget"));
     }
     document.getElementById("delete-data-btn").onclick = () => {
-      if (!isCloud()) { showToast("Guest mode is already only on this device \u2014 create a cloud account to use cloud deletion."); return; }
+      if (!isCloud()) { showToast("You're signed out \u2014 sign in to delete your cloud data."); return; }
       openDeleteConfirm("data");
     };
     document.getElementById("delete-account-btn").onclick = () => {
-      if (!isCloud()) { showToast("Guest mode has no cloud account to delete \u2014 create one first if you want an account."); return; }
+      if (!isCloud()) { showToast("You're signed out \u2014 sign in to delete your account."); return; }
       openDeleteConfirm("account");
     };
     document.getElementById("delete-cancel-btn").onclick = () => closeDeleteConfirm();
@@ -1429,7 +1419,7 @@
     }
     async function handleReceiptFile(file) {
       if (!file) return;
-      if (!isCloud()) { showToast("Receipt import needs a free cloud account \u2014 sign out of Guest, create an account, then try again."); return; }
+      if (!isCloud()) { showToast("Receipt import needs you to be signed in \u2014 please sign in and try again."); return; }
       openReceiptModal();
       if (!String(file.type || "").startsWith("image/")) { showReceiptError("That file doesn't look like a photo. Please choose a receipt image."); return; }
       if (file.size > 10 * 1024 * 1024) { showReceiptError("That photo is over 10 MB. Please take a smaller or closer photo."); return; }
@@ -1745,7 +1735,7 @@ document.getElementById("manual-form").onsubmit = (e) => {
         else if (action === "voice") { openAiComposer(); startVoiceInput(); }
         else if (action === "manual") { openManualModal(); }
         else if (action === "receipt") {
-          if (!isCloud()) { showToast("Receipt import needs a free cloud account \u2014 sign out of Guest, create an account, then try again."); }
+          if (!isCloud()) { showToast("Receipt import needs you to be signed in \u2014 please sign in and try again."); }
           else { const ri = document.getElementById("receipt-input"); ri?.click?.(); }
         }
       };
@@ -1779,15 +1769,14 @@ document.getElementById("manual-form").onsubmit = (e) => {
     document.getElementById("budget-input").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveBudgetFromInput(); } });
 
     function initialsFor(name, email) {
-      if (String(name || "").trim().toLowerCase() === "guest") return "G";
-      const raw = (name && String(name).trim() ? String(name) : (email || "Guest")).trim();
+      const raw = (name && String(name).trim() ? String(name) : (email || "User")).trim();
       const parts = raw.split(/[\s@._-]+/).filter(Boolean);
-      return ((parts[0]?.[0] || "G") + (parts[1]?.[0] || "")).toUpperCase();
+      return ((parts[0]?.[0] || "U") + (parts[1]?.[0] || "")).toUpperCase();
     }
 
     function syncProfile() {
-      const name = currentUser?.name || "Guest";
-      const email = currentUser?.email || "guest@local";
+      const name = currentUser?.name || "User";
+      const email = currentUser?.email || "";
       const initials = initialsFor(name, email);
       ["profile-avatar", "sheet-avatar", "nav-profile-avatar"].forEach((id) => {
         const el = document.getElementById(id);
@@ -1799,17 +1788,15 @@ document.getElementById("manual-form").onsubmit = (e) => {
       if (emailEl) emailEl.textContent = email;
       const modeEl = document.getElementById("profile-mode");
       if (modeEl) {
-        modeEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced across your devices" : "Guest mode \u2014 saved on this device only";
-        modeEl.className = currentUser?.mode === "cloud"
-          ? "inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-medium text-emerald-700"
-          : "inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-600";
+        modeEl.textContent = "Cloud synced across your devices";
+        modeEl.className = "inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-medium text-emerald-700";
       }
       const accountEmailEl = document.getElementById("profile-account-email");
       if (accountEmailEl) accountEmailEl.textContent = email;
       const accountTypeEl = document.getElementById("profile-account-type");
-      if (accountTypeEl) accountTypeEl.textContent = currentUser?.mode === "cloud" ? "Cloud account" : (currentUser?.mode === "guest" ? "Guest account" : "On-device account");
+      if (accountTypeEl) accountTypeEl.textContent = "Cloud account";
       const syncStatusEl = document.getElementById("profile-sync-status");
-      if (syncStatusEl) syncStatusEl.textContent = currentUser?.mode === "cloud" ? "Cloud synced" : "On this device only";
+      if (syncStatusEl) syncStatusEl.textContent = "Cloud synced";
       const nameInputEl = document.getElementById("profile-name-input");
       if (nameInputEl) nameInputEl.value = name;
       const greetingNameEl = document.getElementById("greeting-name");
@@ -2242,15 +2229,14 @@ function editExpenseById(id) {
     document.getElementById("close-settings").onclick = () => document.getElementById("settings-modal").classList.add("hidden");
     document.getElementById("save-settings").onclick = () => { saveByok(document.getElementById("byok-input").value.trim()); document.getElementById("settings-modal").classList.add("hidden"); };
     function syncSecurityControls() {
-      const cloud = isCloud();
       const cur = document.getElementById("password-current-input");
       const next = document.getElementById("password-new-input");
       const btn = document.getElementById("change-password-btn");
       const help = document.getElementById("password-help");
-      if (cur) cur.disabled = !cloud;
-      if (next) next.disabled = !cloud;
-      if (btn) btn.disabled = !cloud;
-      if (help) help.textContent = cloud ? "Confirm your current password, then choose a new one (at least 6 characters)." : "Passwords are for cloud accounts. Guest mode has no password \u2014 sign out and create an account to set one.";
+      if (cur) cur.disabled = false;
+      if (next) next.disabled = false;
+      if (btn) btn.disabled = false;
+      if (help) help.textContent = "Confirm your current password, then choose a new one (at least 6 characters).";
     }
     function setPasswordMessage(msg, ok) {
       const el = document.getElementById("password-message");
@@ -2301,7 +2287,7 @@ function editExpenseById(id) {
       const btn = document.getElementById("change-password-btn");
       const current = curEl?.value || "";
       const next = nextEl?.value || "";
-      if (!isCloud()) { setPasswordMessage("Password changes need a cloud account \u2014 Guest mode has no password.", false); return; }
+      if (!isCloud()) { setPasswordMessage("You're signed out \u2014 sign in to change your password.", false); return; }
       if (!current) { setPasswordMessage("Please enter your current password.", false); try { curEl?.focus?.(); } catch {} return; }
       if (!next || next.length < 6) { setPasswordMessage("Your new password needs at least 6 characters.", false); try { nextEl?.focus?.(); } catch {} return; }
       if (btn) { btn.disabled = true; btn.textContent = "Updating\u2026"; }
@@ -2361,10 +2347,6 @@ if (supabaseClient) {
           const { data } = await supabaseClient.auth.getSession();
           if (data.session?.user) { await enterCloudSession(data.session.user); return; }
         }
-      } catch {}
-      try {
-        const saved = safeStorage.get("sn_session");
-        if (saved) { const parsed = JSON.parse(saved); if (parsed?.email && parsed.mode !== "cloud") { currentUser = parsed; bootApp(); } }
       } catch {}
     })();
     </script>
