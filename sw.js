@@ -1,4 +1,4 @@
-const CACHE = "spendnote-v9";
+const CACHE = "spendnote-v10";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -26,7 +26,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     // Fresh HTML when online, cached shell when offline.
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-store" })
         .then((response) => {
           const copy = response.clone();
           caches.open(CACHE).then((cache) => cache.put("/index.html", copy));
