@@ -1312,7 +1312,7 @@
       const rows = [];
       const walk = (node) => {
         let current = null;
-        (node?.children || []).forEach((child) => {
+        Array.from(node?.children || []).forEach((child) => {
           if (child?.dataset?.field) { if (!current) current = {}; current[child.dataset.field] = child.value; }
           walk(child);
         });
@@ -1464,6 +1464,7 @@
       } catch (err) {
         const msg = String(err?.message || err || "");
         if (/fetch|network|load failed/i.test(msg)) showReceiptError("Network problem uploading/reading the receipt \u2014 check your connection and try again.");
+        else if (/forEach is not a function|is not a function|Cannot read propert/i.test(msg)) showReceiptError("Something went wrong while reading that receipt. Please try again, or add the expenses manually.");
         else showReceiptError(msg || "Receipt reading failed. Please try again, or add the expenses manually.");
       }
     }
